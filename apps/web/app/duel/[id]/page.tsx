@@ -126,6 +126,8 @@ export default function DuelPage() {
 
   const canJoin =
     status === STATUS.Open &&
+    // Wait for opponentOf: defaulting to "open" would briefly offer Join on a direct challenge.
+    opponentQuery.data !== undefined &&
     !!address &&
     !sameAddress(address, duel.playerA) &&
     (opponent === ZERO_ADDRESS || sameAddress(opponent, address));
