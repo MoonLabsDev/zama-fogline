@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isAddress } from "viem";
 import { getDb } from "@/lib/db";
 import { jsonError, serverError } from "@/lib/api";
+import { buildDuelFilter } from "@/lib/filter";
 import { toDuelDto } from "@/lib/serialize";
 import type { DuelDoc } from "@/lib/types";
 
@@ -15,17 +15,9 @@ export async function GET(req: NextRequest) {
   const status = params.get("status");
   const address = params.get("address");
 
-  let filter: Record<string, unknown> = {};
-  if (status === "open") {
-    // Open lobby: still open and no opponent has joined (playerB is only set on join).
-    filter = { status: "open", playerB: { $exists: false } };
-  } else if (status === "mine") {
-    if (!address || !isAddress(address)) return jsonError("invalid address", 400);
-    const a = address.toLowerCase();
-    filter = { $or: [{ playerA: a }, { playerB: a }, { opponent: a }] };
-  } else if (status !== null) {
-    return jsonError("invalid status", 400);
-  }
+  const built = buildDuelFilter({ status, address });
+  if (!built.ok) return jsonError(built.error, 400);
+  const filter = built.filter;
 
   try {
     const db = await getDb();
