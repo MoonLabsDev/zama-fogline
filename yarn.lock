@@ -1610,6 +1610,21 @@
     tkms "^0.12.0"
     wasm-feature-detect "^1.8.0"
 
+"@zama-fhe/relayer-sdk@0.4.5":
+  version "0.4.5"
+  resolved "https://registry.yarnpkg.com/@zama-fhe/relayer-sdk/-/relayer-sdk-0.4.5.tgz#41e588c83e893ee643e670d6743f3fb5436ac68d"
+  integrity sha512-e6sXzVUyzCaZSOZg+658l7YbYXtgHOkDy3GOyzrSNX2MslBOxj7xGz+NakmBFECMX6qlFLpIwn7aAjpjibu+XA==
+  dependencies:
+    commander "^14.0.0"
+    ethers "^6.15.0"
+    fetch-retry "^6.0.0"
+    keccak "^3.0.4"
+    node-tfhe "1.4.0-alpha.3"
+    node-tkms "^0.12.0"
+    tfhe "1.4.0-alpha.3"
+    tkms "^0.12.0"
+    wasm-feature-detect "^1.8.0"
+
 abbrev@1:
   version "1.1.1"
   resolved "https://registry.yarnpkg.com/abbrev/-/abbrev-1.1.1.tgz#f8f2c887ad10bf67f634f005b6987fed3179aac8"

@@ -18,6 +18,7 @@ export interface DuelDoc {
   replayHash?: string;
   forfeit?: boolean;
   applied?: boolean;
+  resolveTx?: string;
   updatedAt: Date;
 }
 
