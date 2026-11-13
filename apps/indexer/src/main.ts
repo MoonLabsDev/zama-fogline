@@ -7,6 +7,7 @@ import { loadConfig } from "./config";
 import type { BattleDoc, DuelDoc } from "./db";
 import { createDecryptor } from "./relayer";
 import { resolveDuel, type Hex, type ResolverDeps } from "./resolver";
+import { dueDuels, failureFields } from "./schedule";
 import { syncOnce } from "./sync";
 
 async function main() {
@@ -21,6 +22,26 @@ async function main() {
   const client = createPublicClient({ chain: sepolia, transport });
   const account = privateKeyToAccount(config.resolverKey);
   const wallet = createWalletClient({ account, chain: sepolia, transport });
+
+  // Refuse to run with a key the contract does not accept: every resolve would revert.
+  const onchainResolver = (await client.readContract({
+    address: config.contract,
+    abi: foglineDuelsAbi,
+    functionName: "resolver",
+  })) as string;
+  if (onchainResolver.toLowerCase() !== account.address.toLowerCase()) {
+    console.error(
+      [
+        "FATAL: RESOLVER_PRIVATE_KEY does not belong to the contract's resolver.",
+        `  contract ${config.contract} resolver(): ${onchainResolver}`,
+        `  RESOLVER_PRIVATE_KEY address:        ${account.address}`,
+        "Fix the key in .env, or as the contract owner run",
+        `  npx hardhat --network sepolia fogline:set-resolver --address ${account.address}`,
+      ].join("\n"),
+    );
+    await mongo.close();
+    process.exit(1);
+  }
   const decrypt = await createDecryptor(config.rpcUrl);
 
   const deps: ResolverDeps = {
@@ -62,25 +83,41 @@ async function main() {
   process.on("SIGINT", stop);
   process.on("SIGTERM", stop);
 
-  const resolveOne = async (id: string) => {
-    if (!running) return;
+  // One attempt per due duel. Failures are recorded on the doc with a growing backoff, so a
+  // duel stays in the queue until it resolves (or the chain moves it out of Sealed).
+  const resolveOne = async (doc: DuelDoc) => {
+    if (!running || !doc.handles) return;
     try {
-      const doc = await duels.findOne({ _id: id });
-      if (!doc?.handles) {
-        console.warn(`duel ${id}: no handles stored yet, skipping`);
-        return;
+      const res = await resolveDuel(deps, doc._id, doc.handles);
+      console.log(`duel ${doc._id}: ${res}`);
+      if (doc.resolveAttempts || doc.nextAttemptAt || doc.lastError) {
+        await duels.updateOne(
+          { _id: doc._id },
+          { $unset: { resolveAttempts: "", nextAttemptAt: "", lastError: "" } },
+        );
       }
-      const res = await resolveDuel(deps, id, doc.handles);
-      console.log(`duel ${id}: ${res}`);
     } catch (err) {
-      console.error(`duel ${id}: resolve failed`, err);
+      const fields = failureFields(doc.resolveAttempts, err, new Date());
+      console.error(
+        `duel ${doc._id}: resolve attempt ${fields.resolveAttempts} failed, next try at ${fields.nextAttemptAt.toISOString()}`,
+        err,
+      );
+      await duels.updateOne({ _id: doc._id }, { $set: fields });
     }
   };
 
-  // Catch up on duels that were sealed while the indexer was down.
-  for (const d of await duels.find({ status: "sealed" }, { projection: { _id: 1 } }).toArray()) {
-    await resolveOne(d._id);
-  }
+  const resolveDue = async () => {
+    const sealed = await duels
+      .find(
+        { status: "sealed" },
+        { projection: { _id: 1, status: 1, handles: 1, resolveAttempts: 1, nextAttemptAt: 1, lastError: 1 } },
+      )
+      .toArray();
+    for (const d of dueDuels(sealed, new Date())) {
+      if (!running) break;
+      await resolveOne(d);
+    }
+  };
 
   const sleep = (ms: number) =>
     new Promise<void>((r) => {
@@ -93,10 +130,15 @@ async function main() {
 
   while (running) {
     try {
-      const { sealed } = await syncOnce({ client, db, config });
-      for (const id of sealed) await resolveOne(id);
+      await syncOnce({ client, db, config });
     } catch (err) {
       console.error("sync failed", err);
+    }
+    // Every iteration re-reads all sealed duels from Mongo, so failed or missed ones are retried.
+    try {
+      await resolveDue();
+    } catch (err) {
+      console.error("resolve pass failed", err);
     }
     if (running) await sleep(config.pollMs);
   }

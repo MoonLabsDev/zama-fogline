@@ -19,6 +19,12 @@ export interface DuelDoc {
   forfeit?: boolean;
   applied?: boolean;
   resolveTx?: string;
+  /** Consecutive failed resolve attempts (cleared on success). */
+  resolveAttempts?: number;
+  /** Earliest time of the next resolve attempt (backoff). */
+  nextAttemptAt?: Date;
+  /** Message of the last failed resolve attempt. */
+  lastError?: string;
   updatedAt: Date;
 }
 
