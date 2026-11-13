@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-relayer-sdk.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copy-relayer-sdk.mjs",
     "build": "next build",
     "start": "next start",
     "test": "vitest run"
@@ -12,6 +14,7 @@
     "@fogline/contracts": "*",
     "@fogline/engine": "*",
     "@tanstack/react-query": "^5.107.0",
+    "@zama-fhe/relayer-sdk": "0.4.5",
     "mongodb": "^7.0.0",
     "next": "^16.4.5",
     "react": "^19.0.0",
