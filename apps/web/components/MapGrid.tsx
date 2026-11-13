@@ -28,6 +28,7 @@ export function MapGrid({
   units = [],
   highlightHalf,
   onTileClick,
+  marks,
   className = "",
 }: {
   map: GameMap;
@@ -35,6 +36,8 @@ export function MapGrid({
   /** Dims the half that does not belong to this side. */
   highlightHalf?: Side;
   onTileClick?: (x: number, y: number) => void;
+  /** Outlined tiles, e.g. the actor and target of the current replay event. */
+  marks?: { from?: [number, number]; to?: [number, number] };
   className?: string;
 }) {
   const byTile = new Map<number, MapUnit>();
@@ -53,8 +56,15 @@ export function MapGrid({
         const dimmed = highlightHalf !== undefined && (highlightHalf === "A" ? y > 3 : y < 4);
         const unit = byTile.get(i);
         const title = `(${x}, ${y}) ${style.label}${unit ? ` — ${unit.side} ${unit.kind}` : ""}`;
+        const isFrom = !!marks?.from && marks.from[0] === x && marks.from[1] === y;
+        const isTo = !!marks?.to && marks.to[0] === x && marks.to[1] === y;
         const content = (
           <>
+            {(isFrom || isTo) && (
+              <span
+                className={`pointer-events-none absolute inset-0 ring-2 ring-inset ${isTo ? "ring-amber-300" : "ring-white/70"}`}
+              />
+            )}
             {style.glyph && (
               <span className="pointer-events-none absolute left-1 top-0.5 text-[10px] text-white/45">
                 {style.glyph}

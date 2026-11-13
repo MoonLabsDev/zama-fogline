@@ -16,6 +16,7 @@ import {
 } from "@fogline/engine";
 import { ConnectButton } from "@/components/ConnectButton";
 import { MapGrid, type MapUnit } from "@/components/MapGrid";
+import { ReplaySection } from "@/components/ReplaySection";
 import { PlacementEditor } from "@/components/PlacementEditor";
 import { TxStatus } from "@/components/TxStatus";
 import { FOGLINE_ADDRESS, foglineDuelsAbi } from "@/lib/contract";
@@ -295,7 +296,20 @@ export default function DuelPage() {
         )}
       </section>
 
-      {status === STATUS.Resolved && <div id="replay-slot" className="mt-8" />}
+      {status === STATUS.Resolved && (
+        <ReplaySection
+          id={rawId}
+          forfeit={duel.forfeit}
+          onchain={{
+            mapSeed: BigInt(duel.mapSeed),
+            clearA: Number(duel.clearA),
+            clearB: Number(duel.clearB),
+            clearSeed: BigInt(duel.clearSeed),
+            outcome,
+            replayHash: duel.replayHash,
+          }}
+        />
+      )}
     </main>
   );
 }
