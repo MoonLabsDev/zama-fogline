@@ -133,7 +133,19 @@ apps/web/             app/ (pages and /api routes), components/, lib/, test/
    RESOLVER_ADDRESS=0xYourResolverAddress yarn deploy:sepolia
    ```
 
-   The deploy script prints the `FoglineDuels` address. If `RESOLVER_ADDRESS` is set it also calls `setResolver`. To set it later, call `setResolver(address)` as the contract owner (the deployer).
+   In PowerShell, set the variable first:
+
+   ```powershell
+   $env:RESOLVER_ADDRESS="0xYourResolverAddress"; yarn deploy:sepolia
+   ```
+
+   The deploy script prints the `FoglineDuels` address. If `RESOLVER_ADDRESS` is set it also calls `setResolver`. If you skipped it, set the resolver later as the contract owner (the deployer, account 0 of `MNEMONIC`), from `packages/contracts`:
+
+   ```bash
+   npx hardhat --network sepolia fogline:set-resolver --address 0xYourResolverAddress
+   ```
+
+   The task uses the hardhat-deploy deployment address; pass `--contract 0x...` to target another one. The indexer checks at startup that `RESOLVER_PRIVATE_KEY` belongs to the onchain `resolver()` and exits with an error naming both addresses if not.
 
 5. **Configure the indexer** (root `.env`):
 
@@ -177,7 +189,7 @@ yarn build    # type-checks engine and indexer, compiles contracts, runs next bu
 |-----------|--------|--------|
 | `packages/contracts` | Hardhat (mocha) on the FHEVM mock | duel lifecycle, encrypted placement, sealing, `resolveDuel` proof flow, timeouts, cancel, points |
 | `packages/engine` | vitest | PRNG, placement encoding, map generation, canonical JSON, simulation |
-| `apps/indexer` | vitest | event parsing, resolver logic |
+| `apps/indexer` | vitest | event parsing, resolver logic, resolve retry scheduling |
 | `apps/web` | vitest | placement helpers, replay, verification, API serialization, filters, error mapping |
 
 Status: the unit and contract tests above pass. The in-browser encryption flow and a full duel on Sepolia have not been run end to end yet.
@@ -187,6 +199,7 @@ Status: the unit and contract tests above pass. The in-browser encryption flow a
 - The resolver is trusted to award points, but every result is publicly verifiable: the cleartext inputs and replay hash are onchain and the engine is open. The contract only checks that the outcome is 1, 2 or 3; it does not re-simulate the battle.
 - There is no dispute system. If the resolver is stuck, the owner can replace the resolver address.
 - The indexer backfills from the chain using a persisted block cursor, so it can be restarted or rebuilt from `START_BLOCK`.
+- Every poll the indexer retries all sealed duels still in MongoDB. A failed attempt is recorded on the duel (`resolveAttempts`, `nextAttemptAt`, `lastError`) with a backoff from 30 s doubling up to 10 min.
 - Placements close at the deadline (`submitPlacement` reverts with `DeadlinePassed`), so after it the duel can only be settled with `claimTimeout`.
 - Local development only: hosting is out of scope. The web app uses polling and the injected wallet connector only.
 
