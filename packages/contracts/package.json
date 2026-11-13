@@ -4,6 +4,8 @@
   "private": true,
   "description": "Fogline FHEVM contracts",
   "license": "BSD-3-Clause-Clear",
+  "main": "exports/index.ts",
+  "types": "exports/index.ts",
   "engines": {
     "node": ">=20",
     "npm": ">=7.0.0"
@@ -49,7 +51,8 @@
     "typescript-eslint": "^8.59.1"
   },
   "files": [
-    "contracts"
+    "contracts",
+    "exports"
   ],
   "scripts": {
     "clean": "rimraf ./fhevmTemp ./artifacts ./cache ./coverage ./types ./coverage.json ./dist && yarn typechain",
@@ -59,7 +62,7 @@
     "lint": "yarn lint:sol && yarn lint:ts && yarn prettier:check",
     "lint:sol": "solhint --max-warnings 0 \"contracts/**/*.sol\"",
     "lint:ts": "eslint .",
-    "postcompile": "yarn typechain",
+    "postcompile": "yarn typechain && yarn export-abi",
     "prettier:check": "prettier --check \"**/*.{js,json,md,sol,ts,yml}\"",
     "prettier:write": "prettier --write \"**/*.{js,json,md,sol,ts,yml}\"",
     "test": "hardhat test",
@@ -69,6 +72,7 @@
     "chain": "hardhat node --network hardhat --no-deploy",
     "deploy:localhost": "hardhat deploy --network localhost",
     "deploy:sepolia": "hardhat deploy --network sepolia",
-    "verify:sepolia": "hardhat verify --network sepolia"
+    "verify:sepolia": "hardhat verify --network sepolia",
+    "export-abi": "cross-env TS_NODE_TRANSPILE_ONLY=true ts-node scripts/export-abi.ts"
   }
 }
