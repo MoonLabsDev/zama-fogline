@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { BattleLog } from "@fogline/engine";
 import { BattleSummary, Replay } from "@/components/Replay";
 import { VerifyButton } from "@/components/VerifyButton";
+import { chooseReplayLog } from "@/lib/replaySource";
 import { verifyDuel, type OnchainDuelResult } from "@/lib/verify";
 
 async function fetchApiLog(id: string): Promise<BattleLog | null> {
@@ -43,15 +44,28 @@ export function ReplaySection({ id, onchain, forfeit }: { id: string; onchain: O
   if (apiQuery.isPending) return <p className="mt-8 text-slate-400">Loading replay…</p>;
 
   const apiLog = apiQuery.data ?? null;
-  const log = apiLog ?? local;
-  if (!log) return <p className="mt-8 text-rose-300">Could not build the replay for this duel.</p>;
+  const { log, source, apiMismatch } = chooseReplayLog(apiLog, local, replayHash);
+  const mismatchWarning = apiMismatch && (
+    <p role="alert" className="rounded-lg border border-amber-600 bg-amber-950/40 px-4 py-3 text-sm text-amber-200">
+      The indexer&apos;s log does not match the chain — showing the battle recomputed in your browser.
+    </p>
+  );
+  if (!log) {
+    return (
+      <section className="mt-8 space-y-4">
+        {mismatchWarning}
+        <p className="text-rose-300">Could not build the replay for this duel.</p>
+      </section>
+    );
+  }
 
   return (
     <section className="mt-8 space-y-4">
       <h2 className="text-lg font-semibold">Battle replay</h2>
+      {mismatchWarning}
       <BattleSummary log={log} />
       <Replay log={log} />
-      <p className="text-xs text-slate-500">{apiLog ? "Log from indexer" : "Log recomputed in your browser"}</p>
+      <p className="text-xs text-slate-500">{source === "indexer" ? "Log from indexer" : "Log recomputed in your browser"}</p>
       <VerifyButton onchain={onchain} apiLog={apiLog} />
     </section>
   );
