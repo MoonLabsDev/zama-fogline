@@ -187,7 +187,7 @@ Status: the unit and contract tests above pass. The in-browser encryption flow a
 - The resolver is trusted to award points, but every result is publicly verifiable: the cleartext inputs and replay hash are onchain and the engine is open. The contract only checks that the outcome is 1, 2 or 3; it does not re-simulate the battle.
 - There is no dispute system. If the resolver is stuck, the owner can replace the resolver address.
 - The indexer backfills from the chain using a persisted block cursor, so it can be restarted or rebuilt from `START_BLOCK`.
-- `submitPlacement` does not check the deadline. A late placement can therefore race a `claimTimeout` call.
+- Placements close at the deadline (`submitPlacement` reverts with `DeadlinePassed`), so after it the duel can only be settled with `claimTimeout`.
 - Local development only: hosting is out of scope. The web app uses polling and the injected wallet connector only.
 
 ## License

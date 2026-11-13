@@ -1,6 +1,7 @@
 import { HardhatEthersSigner } from "@nomicfoundation/hardhat-ethers/signers";
 import { time } from "@nomicfoundation/hardhat-network-helpers";
 import { expect } from "chai";
+import { FhevmType } from "@fhevm/hardhat-plugin";
 import { ethers, fhevm } from "hardhat";
 
 import { FoglineDuels, FoglineDuels__factory } from "../types";
@@ -279,6 +280,61 @@ describe("FoglineDuels", function () {
     const id = await sealedDuel();
     await time.increase(DAY + 1);
     await expect(duels.claimTimeout(id)).to.be.revertedWithCustomError(duels, "InvalidStatus");
+  });
+
+  it("rejects placements after the deadline, so A cannot place late and claim a forfeit", async function () {
+    const id = await createOpen();
+    await (await duels.connect(signers.bob).joinDuel(id)).wait();
+    await time.increase(DAY + 1);
+    await expect(place(id, signers.alice, PLACEMENT_A)).to.be.revertedWithCustomError(duels, "DeadlinePassed");
+    await expect(place(id, signers.bob, PLACEMENT_B)).to.be.revertedWithCustomError(duels, "DeadlinePassed");
+    // Nobody placed in time: the timeout cancels instead of awarding a forfeit.
+    await expect(duels.claimTimeout(id)).to.emit(duels, "DuelCancelled").withArgs(id);
+    expect(await duels.points(signers.alice.address)).to.eq(0n);
+  });
+
+  it("an opponent cannot slip in late to block an earned forfeit", async function () {
+    const id = await createOpen();
+    await (await place(id, signers.alice, PLACEMENT_A)).wait();
+    await (await duels.connect(signers.bob).joinDuel(id)).wait();
+    await time.increase(DAY + 1);
+    await expect(place(id, signers.bob, PLACEMENT_B)).to.be.revertedWithCustomError(duels, "DeadlinePassed");
+    await expect(duels.claimTimeout(id)).to.emit(duels, "DuelResolved").withArgs(id, 1, ethers.ZeroHash, true);
+  });
+
+  it("A may still place in an open duel nobody joined (no deadline yet)", async function () {
+    const id = await createOpen();
+    await time.increase(DAY * 3);
+    await expect(place(id, signers.alice, PLACEMENT_A)).to.emit(duels, "PlacementSubmitted");
+  });
+
+  it("keeps placements confidential until the duel is sealed", async function () {
+    const id = await createOpen();
+    await (await place(id, signers.alice, PLACEMENT_A)).wait();
+    await (await duels.connect(signers.bob).joinDuel(id)).wait();
+    const handleA = (await duels.getDuel(id)).placementA;
+
+    // Not publicly decryptable before sealing.
+    let publicErr: unknown;
+    try {
+      await fhevm.publicDecrypt([handleA]);
+    } catch (err) {
+      publicErr = err;
+    }
+    expect(String(publicErr)).to.match(/not allowed for public decryption/);
+
+    // B has no ACL permission on A's placement.
+    let userErr: unknown;
+    try {
+      await fhevm.userDecryptEuint(FhevmType.euint32, handleA, duelsAddress, signers.bob);
+    } catch (err) {
+      userErr = err;
+    }
+    expect(String(userErr)).to.match(/not authorized to user decrypt/);
+
+    // A can read back their own placement.
+    const own = await fhevm.userDecryptEuint(FhevmType.euint32, handleA, duelsAddress, signers.alice);
+    expect(own).to.eq(BigInt(PLACEMENT_A));
   });
 
   it("creator can cancel an open duel nobody joined", async function () {

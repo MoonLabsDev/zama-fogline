@@ -7,6 +7,7 @@ const FRIENDLY: Record<string, string> = {
   SelfChallenge: "You cannot challenge yourself.",
   AlreadyPlaced: "Your placement is already sealed.",
   DeadlineNotPassed: "The placing deadline has not passed yet.",
+  DeadlinePassed: "The placing deadline has passed; placements are closed.",
   NothingToClaim: "There is nothing to claim.",
   ZeroAddress: "The address must not be zero.",
 };

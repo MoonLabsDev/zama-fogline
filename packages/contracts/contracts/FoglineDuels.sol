@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: BSD-3-Clause-Clear
 pragma solidity ^0.8.24;
 
 import {FHE, euint32, euint64, externalEuint32} from "@fhevm/solidity/lib/FHE.sol";
@@ -171,6 +171,8 @@ contract FoglineDuels is ZamaEthereumConfig {
     error InvalidOutcome();
     /// @notice The placing deadline has not passed yet.
     error DeadlineNotPassed();
+    /// @notice The placing deadline has already passed.
+    error DeadlinePassed();
     /// @notice Timeout cannot be claimed in the current state.
     error NothingToClaim();
     /// @notice Address must not be zero.
@@ -261,7 +263,8 @@ contract FoglineDuels is ZamaEthereumConfig {
     }
 
     /// @notice Submit an encrypted placement. Player A may place while Open or Placing,
-    ///         player B only while Placing. Each player places once.
+    ///         player B only while Placing. Each player places once, and never after the
+    ///         placing deadline.
     /// @param id Duel id.
     /// @param enc Encrypted placement (uint32, see the placement encoding).
     /// @param proof Input proof for `enc`.
@@ -375,6 +378,8 @@ contract FoglineDuels is ZamaEthereumConfig {
 
     /// @dev Reverts unless `msg.sender` may place now; returns true for player A, false for B.
     function _checkCanPlace(Duel storage d) private view returns (bool isA) {
+        // No placements after the window closed: the duel can only be settled by timeout then.
+        if (d.deadline != 0 && block.timestamp > d.deadline) revert DeadlinePassed();
         if (msg.sender == d.playerA) {
             if (d.status != Status.Open && d.status != Status.Placing) revert InvalidStatus();
             if (d.placedA) revert AlreadyPlaced();

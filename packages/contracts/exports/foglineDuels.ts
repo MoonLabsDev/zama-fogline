@@ -22,6 +22,11 @@ export const foglineDuelsAbi = [
   },
   {
     "inputs": [],
+    "name": "DeadlinePassed",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidKMSSignatures",
     "type": "error"
   },
