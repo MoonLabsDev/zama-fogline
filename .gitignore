@@ -5,3 +5,9 @@ node_modules
 *.log
 .next
 dist
+artifacts
+cache
+types
+fhevmTemp
+coverage
+deployments

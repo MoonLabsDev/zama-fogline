@@ -1,0 +1,22 @@
+{
+  "name": "fogline",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "test": "yarn workspaces run test",
+    "build": "yarn workspaces run build",
+    "dev:web": "yarn workspace @fogline/web dev",
+    "dev:indexer": "yarn workspace @fogline/indexer dev"
+  },
+  "resolutions": {
+    "minimatch": "^3.1.2",
+    "micromatch": "^4.0.8",
+    "cookie": "^0.7.0",
+    "elliptic": "^6.6.1",
+    "ws": "^7.5.10"
+  }
+}
