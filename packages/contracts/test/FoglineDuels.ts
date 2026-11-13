@@ -227,6 +227,14 @@ describe("FoglineDuels", function () {
     expect(d.deadline).to.eq(BigInt(await time.latest()) + BigInt(DAY));
   });
 
+  it("a player cannot challenge themselves", async function () {
+    await expect(duels.connect(signers.alice).createDuel(signers.alice.address)).to.be.revertedWithCustomError(
+      duels,
+      "SelfChallenge",
+    );
+    expect(await duels.nextDuelId()).to.eq(1n);
+  });
+
   it("timeout: the only side that placed wins by forfeit", async function () {
     const id = await createOpen();
     await (await place(id, signers.alice, PLACEMENT_A)).wait();

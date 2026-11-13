@@ -56,6 +56,11 @@ export const foglineDuelsAbi = [
     "type": "error"
   },
   {
+    "inputs": [],
+    "name": "SelfChallenge",
+    "type": "error"
+  },
+  {
     "inputs": [
       {
         "internalType": "bytes32",
@@ -535,7 +540,7 @@ export const foglineDuelsAbi = [
     "inputs": [
       {
         "internalType": "uint256",
-        "name": "",
+        "name": "id",
         "type": "uint256"
       }
     ],
@@ -543,7 +548,7 @@ export const foglineDuelsAbi = [
     "outputs": [
       {
         "internalType": "address",
-        "name": "",
+        "name": "opponent",
         "type": "address"
       }
     ],
@@ -567,7 +572,7 @@ export const foglineDuelsAbi = [
     "inputs": [
       {
         "internalType": "address",
-        "name": "",
+        "name": "player",
         "type": "address"
       }
     ],
@@ -575,7 +580,7 @@ export const foglineDuelsAbi = [
     "outputs": [
       {
         "internalType": "uint256",
-        "name": "",
+        "name": "total",
         "type": "uint256"
       }
     ],
@@ -655,7 +660,7 @@ export const foglineDuelsAbi = [
     "inputs": [
       {
         "internalType": "address",
-        "name": "",
+        "name": "player",
         "type": "address"
       }
     ],
