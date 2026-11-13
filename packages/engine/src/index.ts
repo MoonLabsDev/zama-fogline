@@ -4,3 +4,6 @@ export * from "./encoding";
 export * from "./canonical";
 export * from "./map";
 export * from "./rules";
+export * from "./units";
+export * from "./pathfinding";
+export * from "./simulate";
