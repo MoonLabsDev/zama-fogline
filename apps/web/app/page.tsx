@@ -7,8 +7,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
 import { sepolia } from "wagmi/chains";
 import { isAddress, parseEventLogs, type TransactionReceipt } from "viem";
-import { ConnectButton } from "@/components/ConnectButton";
+import { MiniMap } from "@/components/MiniMap";
 import { TxStatus } from "@/components/TxStatus";
+import { tokenSrc } from "@/lib/art";
 import { foglineDuelsAbi } from "@/lib/contract";
 import { sameAddress, shortAddress, ZERO_ADDRESS } from "@/lib/format";
 import { useContractTx } from "@/lib/useContractTx";
@@ -88,41 +89,59 @@ export default function Lobby() {
   const openDuels = (open.data ?? []).filter((d) => !sameAddress(d.playerA, address));
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Fogline</h1>
-          <p className="mt-1 text-slate-400">
-            A tactics duel fought in encrypted fog. Place 3 troops and a hero in secret; the battle plays out once
-            both sides are sealed.
-          </p>
+    <main className="mx-auto max-w-6xl px-4 pb-16">
+      <section className="relative mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/60">
+        <div className="pointer-events-none absolute inset-0 fog opacity-40" aria-hidden />
+        <div className="relative grid items-center gap-6 p-6 md:grid-cols-[1.1fr_1fr] md:p-10">
+          <div>
+            <p className="chip border-amber-500/40 text-amber-200">Confidential tactics on Zama FHEVM</p>
+            <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-wide md:text-5xl">
+              Sealed deployment tactics
+            </h1>
+            <p className="mt-3 max-w-xl text-slate-300">
+              Both players see the same map. Each places three troops and a hero in secret. Once both sides are
+              sealed, the battle plays out on its own, and anyone can replay and verify it.
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={!ready || create.busy}
+                onClick={() => createDuel(ZERO_ADDRESS)}
+                className="btn btn-primary px-6 py-3 text-base"
+              >
+                Create open duel
+              </button>
+              <a href="#how" className="btn btn-secondary px-5 py-3 text-base">
+                How it works
+              </a>
+            </div>
+            {!ready && (
+              <p className="mt-3 text-sm text-slate-400">
+                {isConnected ? "Switch to Sepolia to play." : "Connect a wallet on Sepolia to create or join duels."}
+              </p>
+            )}
+            <TxStatus state={create.state} />
+          </div>
+          <div className="relative mx-auto flex h-56 w-full max-w-md items-end justify-center md:h-72" aria-hidden>
+            {/* eslint-disable @next/next/no-img-element -- static decorative art */}
+            <img src={tokenSrc("hero", "A", 1)} alt="" className="absolute bottom-0 left-0 aspect-square w-[52%] max-w-[260px] object-cover" style={FADE} />
+            <img src={tokenSrc("hero", "B", 4)} alt="" className="absolute bottom-0 right-0 aspect-square w-[52%] max-w-[260px] object-cover" style={FADE} />
+            {/* eslint-enable @next/next/no-img-element */}
+            <span className="relative mb-10 font-display text-3xl font-bold text-amber-300/90">vs</span>
+          </div>
         </div>
-        <ConnectButton />
-      </header>
+      </section>
 
-      <section className="mt-8 grid gap-4 md:grid-cols-2">
-        <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
-          <h2 className="font-semibold">Open duel</h2>
-          <p className="mt-1 text-sm text-slate-400">Anyone can join. You can place your army right away.</p>
-          <button
-            type="button"
-            disabled={!ready || create.busy}
-            onClick={() => createDuel(ZERO_ADDRESS)}
-            className="mt-3 rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Create open duel
-          </button>
-        </div>
-
+      <section className="mt-6 grid gap-4 md:grid-cols-[1fr_1.4fr]">
         <form
-          className="rounded-lg border border-slate-700 bg-slate-900 p-4"
+          className="panel p-5"
           onSubmit={(e) => {
             e.preventDefault();
             if (!challengeError && isAddress(challenge)) createDuel(challenge);
           }}
         >
-          <h2 className="font-semibold">Challenge an address</h2>
-          <p className="mt-1 text-sm text-slate-400">Only that address can join.</p>
+          <h2 className="panel-title">Challenge an address</h2>
+          <p className="mt-1 text-sm text-slate-400">A private duel only that address can join.</p>
           <div className="mt-3 flex gap-2">
             <input
               value={challenge}
@@ -130,28 +149,38 @@ export default function Lobby() {
               placeholder="0x…"
               aria-label="Opponent address"
               aria-invalid={!!challengeError}
-              className="min-w-0 flex-1 rounded-md border border-slate-600 bg-slate-950 px-3 py-2 font-mono text-sm outline-none focus:border-sky-500"
+              className="input min-w-0 flex-1 font-mono"
             />
             <button
               type="submit"
               disabled={!ready || create.busy || !challenge || !!challengeError}
-              className="rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-secondary"
             >
               Challenge
             </button>
           </div>
           {challengeError && <p className="mt-1 text-xs text-rose-300">{challengeError}</p>}
         </form>
+
+        <div id="how" className="panel grid gap-4 p-5 sm:grid-cols-3">
+          {[
+            ["1 · Place", "Put 3 troops and 1 of 5 heroes anywhere in your half. Your setup is encrypted in the browser."],
+            ["2 · Seal", "When both are in, the contract draws a secret battle seed and opens all three values at once."],
+            ["3 · Verify", "The resolver plays the battle. Anyone can replay it from chain data and check the hash."],
+          ].map(([t, d]) => (
+            <div key={t}>
+              <p className="font-display text-sm font-semibold text-amber-200">{t}</p>
+              <p className="mt-1 text-sm text-slate-400">{d}</p>
+            </div>
+          ))}
+        </div>
       </section>
-      {!ready && (
-        <p className="mt-3 text-sm text-slate-400">
-          {isConnected ? "Switch to Sepolia to play." : "Connect a wallet on Sepolia to create or join duels."}
-        </p>
-      )}
-      <TxStatus state={create.state} />
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold">Open duels</h2>
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="panel-title text-xl">Open duels</h2>
+          {open.data && <span className="text-sm text-slate-500">{openDuels.length} available</span>}
+        </div>
         <TxStatus state={join.state} />
         <DuelList
           query={open}
@@ -162,7 +191,7 @@ export default function Lobby() {
               type="button"
               disabled={!ready || join.busy}
               onClick={() => joinDuel(d.id)}
-              className="rounded-md bg-emerald-600 px-3 py-1 text-sm font-semibold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary px-4 py-1.5"
             >
               {join.busy && joiningId === d.id ? "Joining…" : "Join"}
             </button>
@@ -171,7 +200,7 @@ export default function Lobby() {
       </section>
 
       <section className="mt-10">
-        <h2 className="text-xl font-semibold">My duels</h2>
+        <h2 className="panel-title text-xl">My duels</h2>
         {address ? (
           <DuelList query={mine} duels={mine.data ?? []} empty="You have no duels yet." me={address} />
         ) : (
@@ -187,6 +216,20 @@ export default function Lobby() {
   );
 }
 
+/** Soft round fade so the square renders blend into the banner. */
+const FADE = {
+  maskImage: "radial-gradient(closest-side, black 62%, transparent 100%)",
+  WebkitMaskImage: "radial-gradient(closest-side, black 62%, transparent 100%)",
+} as const;
+
+const STATUS_TONE: Record<DuelDto["status"], string> = {
+  open: "border-emerald-700/60 text-emerald-300",
+  placing: "border-sky-700/60 text-sky-300",
+  sealed: "border-amber-600/60 text-amber-300",
+  resolved: "border-slate-600 text-slate-300",
+  cancelled: "border-slate-700 text-slate-500",
+};
+
 function DuelList({
   query,
   duels,
@@ -200,11 +243,11 @@ function DuelList({
   me?: string;
   action?: (d: DuelDto) => ReactNode;
 }) {
-  if (query.isPending) return <p className="mt-2 text-sm text-slate-400">Loading…</p>;
-  if (query.error) return <p className="mt-2 text-sm text-rose-300">Could not load duels: {query.error.message}</p>;
-  if (duels.length === 0) return <p className="mt-2 text-sm text-slate-400">{empty}</p>;
+  if (query.isPending) return <p className="mt-3 text-sm text-slate-400">Loading…</p>;
+  if (query.error) return <p className="mt-3 text-sm text-rose-300">Could not load duels: {query.error.message}</p>;
+  if (duels.length === 0) return <p className="panel mt-3 px-4 py-6 text-center text-sm text-slate-400">{empty}</p>;
   return (
-    <ul className="mt-3 divide-y divide-slate-800 rounded-lg border border-slate-700 bg-slate-900">
+    <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {duels.map((d) => {
         const opponent = me
           ? sameAddress(d.playerA, me)
@@ -212,23 +255,28 @@ function DuelList({
             : d.playerA
           : undefined;
         return (
-          <li key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-            <Link href={`/duel/${d.id}`} className="flex flex-wrap items-baseline gap-3 hover:text-sky-300">
-              <span className="font-semibold">Duel #{d.id}</span>
-              <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">
-                {STATUS_LABEL[d.status]}
-              </span>
-              <span className="text-sm text-slate-400">
-                {me
-                  ? `vs ${opponent ? shortAddress(opponent) : "anyone"}`
-                  : `by ${shortAddress(d.playerA)}`}
-              </span>
+          <li key={d.id} className="panel flex gap-3 p-3 transition hover:border-slate-500">
+            <Link href={`/duel/${d.id}`} className="shrink-0" aria-label={`Open duel #${d.id}`}>
+              <MiniMap mapSeed={d.mapSeed} className="w-24" />
             </Link>
-            {action ? action(d) : (
-              <Link href={`/duel/${d.id}`} className="text-sm text-sky-300 hover:underline">
-                Open
+            <div className="flex min-w-0 flex-1 flex-col">
+              <Link href={`/duel/${d.id}`} className="font-display font-semibold hover:text-amber-200">
+                Duel #{d.id}
               </Link>
-            )}
+              <span className={`chip mt-1 w-fit ${STATUS_TONE[d.status]}`}>{STATUS_LABEL[d.status]}</span>
+              <span className="mt-1 truncate font-mono text-xs text-slate-400">
+                {me ? `vs ${opponent ? shortAddress(opponent) : "anyone"}` : `by ${shortAddress(d.playerA)}`}
+              </span>
+              <div className="mt-auto flex justify-end pt-2">
+                {action ? (
+                  action(d)
+                ) : (
+                  <Link href={`/duel/${d.id}`} className="btn btn-secondary px-4 py-1.5">
+                    Open
+                  </Link>
+                )}
+              </div>
+            </div>
           </li>
         );
       })}

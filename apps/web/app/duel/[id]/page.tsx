@@ -14,10 +14,9 @@ import {
   type Side,
   type UnitKind,
 } from "@fogline/engine";
-import { ConnectButton } from "@/components/ConnectButton";
 import { MapGrid, type MapUnit } from "@/components/MapGrid";
 import { ReplaySection } from "@/components/ReplaySection";
-import { PlacementEditor } from "@/components/PlacementEditor";
+import { LockIcon, PlacementEditor } from "@/components/PlacementEditor";
 import { TxStatus } from "@/components/TxStatus";
 import { FOGLINE_ADDRESS, foglineDuelsAbi } from "@/lib/contract";
 import { encryptPlacement } from "@/lib/fhe";
@@ -54,6 +53,7 @@ function placementUnits(side: Side, p: Placement): MapUnit[] {
     id: i,
     side,
     kind: i === 3 ? "hero" : TROOP_KINDS[p.troops[i]],
+    hero: i === 3 ? p.hero : undefined,
     ...toAbsolute(side, slot),
   }));
 }
@@ -173,34 +173,33 @@ export default function DuelPage() {
         : "Resolved";
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link href="/" className="text-sm text-slate-400 hover:text-slate-200">
             ← Lobby
           </Link>
-          <h1 className="mt-1 text-2xl font-bold">
-            Duel #{rawId}{" "}
-            <span className="ml-2 rounded bg-slate-800 px-2 py-0.5 align-middle text-sm font-medium text-slate-300">
-              {STATUS_LABEL[status] ?? "Unknown"}
-            </span>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-wide">
+            Duel #{rawId}
+            <span className="chip ml-3 align-middle font-sans">{STATUS_LABEL[status] ?? "Unknown"}</span>
           </h1>
         </div>
-        <ConnectButton />
       </header>
+
+      <StatusTimeline status={status} placedA={duel.placedA} placedB={duel.placedB} />
 
       <section className="mt-6 grid gap-3 sm:grid-cols-2">
         <PlayerCard
+          side="A"
           label="Player A"
-          color="text-sky-300"
           address={duel.playerA}
           placed={duel.placedA}
           you={side === "A"}
           note="Top half (rows 0–3)"
         />
         <PlayerCard
+          side="B"
           label="Player B"
-          color="text-rose-300"
           address={hasB ? duel.playerB : undefined}
           placed={duel.placedB}
           you={side === "B"}
@@ -258,7 +257,12 @@ export default function DuelPage() {
       <TxStatus state={claim.state} />
 
       {status === STATUS.Sealed && (
-        <Banner tone="info">Battle sealed — waiting for the resolver to decrypt and play it out.</Banner>
+        <Banner tone="info">
+          <span className="inline-flex items-center gap-3">
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-sky-300 border-t-transparent" aria-hidden />
+            Both sides are sealed. The resolver is decrypting the placements and playing out the battle.
+          </span>
+        </Banner>
       )}
       {status === STATUS.Cancelled && <Banner tone="muted">This duel was cancelled.</Banner>}
       {status === STATUS.Resolved && (
@@ -271,14 +275,19 @@ export default function DuelPage() {
       <section className="mt-6">
         {canPlace ? (
           <>
-            <h2 className="mb-3 text-lg font-semibold">Place your army</h2>
+            <h2 className="panel-title mb-4 text-xl">Place your army</h2>
             <PlacementEditor map={map} side={side!} busy={seal.busy} disabled={!ready} onSeal={onSeal} />
             <TxStatus state={seal.state} preparingText="Encrypting your placement in the browser…" />
           </>
         ) : (
           <>
-            <h2 className="mb-3 text-lg font-semibold">
-              {side && iPlaced && ownPlacement ? "Your sealed setup (only visible to you)" : "Map"}
+            <h2 className="panel-title mb-4 text-xl">
+              {side && iPlaced && ownPlacement ? "Your sealed setup" : "Battlefield"}
+              {side && iPlaced && ownPlacement && (
+                <span className="chip ml-1 font-sans text-xs">
+                  <LockIcon className="h-3 w-3" /> only visible to you
+                </span>
+              )}
             </h2>
             <MapGrid
               map={map}
@@ -316,51 +325,120 @@ export default function DuelPage() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-5xl px-4 py-8">
-      <header className="flex items-start justify-between gap-4">
-        <Link href="/" className="text-sm text-slate-400 hover:text-slate-200">
-          ← Lobby
-        </Link>
-        <ConnectButton />
-      </header>
-      <p className="mt-8 text-slate-300">{children}</p>
+    <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">
+      <Link href="/" className="text-sm text-slate-400 hover:text-slate-200">
+        ← Lobby
+      </Link>
+      <p className="panel mt-6 px-5 py-6 text-slate-300">{children}</p>
     </main>
   );
 }
 
 function PlayerCard({
+  side,
   label,
-  color,
   address,
   placed,
   you,
   note,
   waiting,
 }: {
+  side: Side;
   label: string;
-  color: string;
   address?: string;
   placed: boolean;
   you: boolean;
   note: string;
   waiting?: string;
 }) {
+  const accent = side === "A" ? "text-sky-300 bg-sky-950/30" : "text-rose-300 bg-rose-950/30";
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
-      <div className="flex items-center justify-between">
-        <span className={`font-semibold ${color}`}>
-          {label}
-          {you && <span className="ml-2 rounded bg-slate-700 px-1.5 py-0.5 text-xs text-slate-200">you</span>}
-        </span>
-        <span className={`text-sm ${placed ? "text-emerald-300" : "text-slate-500"}`}>
-          {placed ? "Sealed ✓" : address ? "Not placed" : ""}
-        </span>
+    <div className={`panel flex items-center gap-4 p-4 ${accent}`}>
+      <SideCrest side={side} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display font-semibold">
+            {label}
+            {you && <span className="chip ml-2 font-sans">you</span>}
+          </span>
+          <span className={`flex items-center gap-1 text-sm ${placed ? "text-emerald-300" : "text-slate-500"}`}>
+            {placed ? (
+              <>
+                <LockIcon className="h-3.5 w-3.5" /> Sealed
+              </>
+            ) : address ? (
+              "Not placed"
+            ) : (
+              ""
+            )}
+          </span>
+        </div>
+        <p className="mt-1 truncate font-mono text-sm text-slate-300" title={address}>
+          {address ? shortAddress(address) : (waiting ?? "—")}
+        </p>
+        <p className="text-xs text-slate-500">{note}</p>
       </div>
-      <p className="mt-1 font-mono text-sm text-slate-300" title={address}>
-        {address ? shortAddress(address) : (waiting ?? "—")}
-      </p>
-      <p className="text-xs text-slate-500">{note}</p>
     </div>
+  );
+}
+
+function SideCrest({ side }: { side: Side }) {
+  const color = side === "A" ? "#38bdf8" : "#fb7185";
+  return (
+    <svg viewBox="0 0 40 46" className="h-12 w-10 shrink-0" aria-hidden>
+      <path d="M20 2 37 8v14c0 11-7 18-17 22C10 40 3 33 3 22V8z" fill="#0f172a" stroke={color} strokeWidth="2" />
+      <text x="20" y="29" textAnchor="middle" fontSize="16" fontWeight="700" fill={color} fontFamily="serif">
+        {side}
+      </text>
+    </svg>
+  );
+}
+
+const TIMELINE = ["Created", "Joined", "Placed", "Sealed", "Resolved"] as const;
+
+function StatusTimeline({ status, placedA, placedB }: { status: number; placedA: boolean; placedB: boolean }) {
+  if (status === STATUS.Cancelled) return null;
+  // Index of the last reached step.
+  const reached =
+    status >= STATUS.Resolved
+      ? 4
+      : status === STATUS.Sealed
+        ? 3
+        : placedA || placedB
+          ? 2
+          : status === STATUS.Placing
+            ? 1
+            : 0;
+  return (
+    <ol className="panel mt-5 flex items-center gap-1 px-4 py-3 sm:px-6" aria-label="Duel progress">
+      {TIMELINE.map((label, i) => {
+        const done = i < reached || (i === reached && i === 4);
+        const current = i === reached && i !== 4;
+        return (
+          <li key={label} className="flex flex-1 items-center gap-1 last:flex-none" aria-current={current ? "step" : undefined}>
+            <span className="flex flex-col items-center gap-1">
+              <span
+                className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-[11px] font-bold ${
+                  done
+                    ? "border-sky-400 bg-sky-500 text-slate-950"
+                    : current
+                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
+                      : "border-slate-600 text-slate-500"
+                }`}
+              >
+                {done ? "✓" : i + 1}
+              </span>
+              <span className={`text-[11px] sm:text-xs ${current ? "text-amber-200" : done ? "text-slate-300" : "text-slate-500"}`}>
+                {label}
+              </span>
+            </span>
+            {i < TIMELINE.length - 1 && (
+              <span className={`mb-5 h-0.5 flex-1 rounded ${i < reached ? "bg-sky-500/70" : "bg-slate-700"}`} />
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -375,18 +453,13 @@ function ActionButton({
   disabled?: boolean;
   tone?: "primary" | "danger" | "warn";
 }) {
-  const color =
-    tone === "danger"
-      ? "bg-rose-700 hover:bg-rose-600"
-      : tone === "warn"
-        ? "bg-amber-600 hover:bg-amber-500"
-        : "bg-emerald-600 hover:bg-emerald-500";
+  const color = tone === "danger" ? "btn-danger" : tone === "warn" ? "btn-secondary" : "btn-primary";
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-md px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 ${color}`}
+      className={`btn ${color}`}
     >
       {children}
     </button>
@@ -400,5 +473,5 @@ function Banner({ children, tone }: { children: ReactNode; tone: "info" | "good"
       : tone === "muted"
         ? "border-slate-700 bg-slate-900 text-slate-400"
         : "border-sky-800 bg-sky-950/60 text-sky-200";
-  return <p className={`mt-4 rounded-lg border px-4 py-3 font-medium ${color}`}>{children}</p>;
+  return <div className={`mt-4 rounded-xl border px-5 py-4 font-medium ${color}`}>{children}</div>;
 }

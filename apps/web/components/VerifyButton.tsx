@@ -25,11 +25,11 @@ export function VerifyButton({ onchain, apiLog }: { onchain: OnchainDuelResult; 
   const apiMatches = apiLog ? apiLog.replayHash.toLowerCase() === onchain.replayHash.toLowerCase() : null;
 
   return (
-    <div className="rounded-lg border border-slate-700 bg-slate-900 p-4">
+    <div className="panel p-5">
       <button
         type="button"
         onClick={run}
-        className="rounded-md bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-500"
+        className="btn btn-primary"
       >
         Verify this battle
       </button>

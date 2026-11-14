@@ -1,6 +1,81 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: var(--font-cinzel), ui-serif, Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0b0f14;
+  --color-panel: #0f172a;
+  --color-side-a: #38bdf8;
+  --color-side-b: #fb7185;
+  --color-brass: #f5b544;
+}
+
+:root {
+  color-scheme: dark;
+}
+
 body {
-  background: #0b0f14;
+  min-height: 100vh;
+  background-color: var(--color-ink);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
+    radial-gradient(ellipse 70% 45% at 95% 0%, rgba(251, 113, 133, 0.08), transparent 60%),
+    radial-gradient(ellipse 120% 60% at 50% 110%, rgba(148, 163, 184, 0.08), transparent 70%);
+  background-attachment: fixed;
   color: #e6edf3;
+  font-family: var(--font-sans);
+}
+
+@layer components {
+  .panel {
+    @apply rounded-xl border border-slate-700/70 bg-slate-900/70 shadow-lg shadow-black/30 backdrop-blur-sm;
+  }
+  .panel-title {
+    @apply flex items-center gap-2 font-display text-lg font-semibold tracking-wide text-slate-100;
+  }
+  .panel-title::before {
+    content: "";
+    @apply inline-block h-5 w-1 rounded-full bg-brass;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-linear-to-b from-amber-300 to-amber-500 text-slate-950 shadow-md shadow-amber-900/40 hover:from-amber-200 hover:to-amber-400;
+  }
+  .btn-secondary {
+    @apply border border-slate-600 bg-slate-800/80 text-slate-100 hover:border-slate-500 hover:bg-slate-700;
+  }
+  .btn-danger {
+    @apply border border-rose-800 bg-rose-950/70 text-rose-200 hover:bg-rose-900;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-medium text-slate-300;
+  }
+  .input {
+    @apply rounded-lg border border-slate-600 bg-slate-950/80 px-3 py-2 text-sm outline-none focus:border-amber-400;
+  }
+}
+
+/* Drifting fog over hidden tiles. */
+@keyframes fog-drift {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 200% 50%;
+  }
+}
+.fog {
+  background-image:
+    radial-gradient(ellipse at 20% 40%, rgba(203, 213, 225, 0.35), transparent 55%),
+    radial-gradient(ellipse at 70% 60%, rgba(148, 163, 184, 0.3), transparent 55%),
+    linear-gradient(rgba(15, 23, 42, 0.55), rgba(15, 23, 42, 0.55));
+  background-size: 200% 100%;
+  animation: fog-drift 18s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fog {
+    animation: none;
+  }
 }

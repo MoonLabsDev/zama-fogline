@@ -52,7 +52,7 @@ export function ReplaySection({ id, onchain, forfeit }: { id: string; onchain: O
   );
   if (!log) {
     return (
-      <section className="mt-8 space-y-4">
+      <section className="mt-10 space-y-4">
         {mismatchWarning}
         <p className="text-rose-300">Could not build the replay for this duel.</p>
       </section>
@@ -60,8 +60,8 @@ export function ReplaySection({ id, onchain, forfeit }: { id: string; onchain: O
   }
 
   return (
-    <section className="mt-8 space-y-4">
-      <h2 className="text-lg font-semibold">Battle replay</h2>
+    <section className="mt-10 space-y-4">
+      <h2 className="panel-title text-xl">Battle replay</h2>
       {mismatchWarning}
       <BattleSummary log={log} />
       <Replay log={log} />

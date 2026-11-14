@@ -5,8 +5,6 @@ import { sepolia } from "wagmi/chains";
 import { shortAddress } from "@/lib/format";
 import { readableError } from "@/lib/errors";
 
-const btn =
-  "rounded-md px-3 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50";
 
 export function ConnectButton() {
   const { address, isConnected, chainId } = useAccount();
@@ -19,7 +17,7 @@ export function ConnectButton() {
     return (
       <div className="flex flex-col items-end gap-1">
         <button
-          className={`${btn} bg-sky-600 text-white hover:bg-sky-500`}
+          className="btn btn-primary py-1.5"
           disabled={!connector || isPending}
           onClick={() => connector && connect({ connector, chainId: sepolia.id })}
         >
@@ -36,17 +34,17 @@ export function ConnectButton() {
       <div className="flex items-center gap-2">
         {wrongChain && (
           <button
-            className={`${btn} bg-amber-500 text-slate-950 hover:bg-amber-400`}
+            className="btn btn-primary py-1.5"
             disabled={switching}
             onClick={() => switchChain({ chainId: sepolia.id })}
           >
             {switching ? "Switching…" : "Switch to Sepolia"}
           </button>
         )}
-        <span className="rounded-md bg-slate-800 px-3 py-1.5 font-mono text-sm" title={address}>
+        <span className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-mono text-sm text-sky-200" title={address}>
           {shortAddress(address)}
         </span>
-        <button className={`${btn} bg-slate-800 hover:bg-slate-700`} onClick={() => disconnect()}>
+        <button className="btn btn-secondary px-3 py-1.5" onClick={() => disconnect()} title="Disconnect wallet">
           Disconnect
         </button>
       </div>
