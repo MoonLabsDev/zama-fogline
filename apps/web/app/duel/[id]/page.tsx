@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useAccount, useReadContract } from "wagmi";
-import { sepolia } from "wagmi/chains";
+import { appChain } from "@/lib/chain";
 import {
   decodePlacement,
   encodePlacement,
@@ -74,7 +74,7 @@ export default function DuelPage() {
   const id = validId ? BigInt(rawId) : 0n;
 
   const { address, isConnected, chainId } = useAccount();
-  const ready = isConnected && chainId === sepolia.id;
+  const ready = isConnected && chainId === appChain.id;
   const now = useNow();
 
   const duelQuery = useReadContract({
@@ -82,7 +82,7 @@ export default function DuelPage() {
     abi: foglineDuelsAbi,
     functionName: "getDuel",
     args: [id],
-    chainId: sepolia.id,
+    chainId: appChain.id,
     query: { enabled: validId && !!FOGLINE_ADDRESS, refetchInterval: 5000 },
   });
   const opponentQuery = useReadContract({
@@ -90,7 +90,7 @@ export default function DuelPage() {
     abi: foglineDuelsAbi,
     functionName: "opponentOf",
     args: [id],
-    chainId: sepolia.id,
+    chainId: appChain.id,
     query: { enabled: validId && !!FOGLINE_ADDRESS, refetchInterval: 5000 },
   });
 
@@ -109,7 +109,7 @@ export default function DuelPage() {
 
   if (!validId) return <Shell>Invalid duel id.</Shell>;
   if (!FOGLINE_ADDRESS) return <Shell>NEXT_PUBLIC_FOGLINE_ADDRESS is not configured.</Shell>;
-  if (duelQuery.isPending) return <Shell>Loading duel from Sepolia…</Shell>;
+  if (duelQuery.isPending) return <Shell>Loading duel from {appChain.name}…</Shell>;
   if (duelQuery.error) return <Shell>Could not read the duel: {duelQuery.error.message}</Shell>;
   if (!duel || duel.status === STATUS.None || !map) return <Shell>Duel #{rawId} does not exist.</Shell>;
 
@@ -220,7 +220,7 @@ export default function DuelPage() {
 
       {!ready && (canJoin || side) && (
         <p className="mt-3 text-sm text-amber-300">
-          {isConnected ? "Switch to Sepolia to act in this duel." : "Connect your wallet to act."}
+          {isConnected ? `Switch to ${appChain.name} to act in this duel.` : "Connect your wallet to act."}
         </p>
       )}
 

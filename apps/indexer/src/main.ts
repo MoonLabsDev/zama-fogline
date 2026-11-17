@@ -1,11 +1,11 @@
 import { MongoClient } from "mongodb";
-import { createPublicClient, createWalletClient, http } from "viem";
+import { createPublicClient, createWalletClient, defineChain, http } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { sepolia } from "viem/chains";
 import { foglineDuelsAbi } from "@fogline/contracts";
 import { loadConfig } from "./config";
 import type { BattleDoc, DuelDoc } from "./db";
-import { createDecryptor } from "./relayer";
+import { createDecryptor, createMockDecryptor } from "./relayer";
 import { resolveDuel, type Hex, type ResolverDeps } from "./resolver";
 import { dueDuels, failureFields } from "./schedule";
 import { syncOnce } from "./sync";
@@ -19,9 +19,19 @@ async function main() {
   const battles = db.collection<BattleDoc>("battles");
 
   const transport = http(config.rpcUrl);
-  const client = createPublicClient({ chain: sepolia, transport });
+  const chain =
+    config.chain === "local"
+      ? defineChain({
+          id: 31337,
+          name: "Fogline local",
+          nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+          rpcUrls: { default: { http: [config.rpcUrl] } },
+        })
+      : sepolia;
+  const client = createPublicClient({ chain, transport });
   const account = privateKeyToAccount(config.resolverKey);
-  const wallet = createWalletClient({ account, chain: sepolia, transport });
+  const wallet = createWalletClient({ account, chain, transport });
+  if (config.chain === "local") console.log(`Local mode: FHEVM mock node at ${config.rpcUrl}`);
 
   // Refuse to run with a key the contract does not accept: every resolve would revert.
   const onchainResolver = (await client.readContract({
@@ -42,7 +52,7 @@ async function main() {
     await mongo.close();
     process.exit(1);
   }
-  const decrypt = await createDecryptor(config.rpcUrl);
+  const decrypt = await (config.chain === "local" ? createMockDecryptor : createDecryptor)(config.rpcUrl);
 
   const deps: ResolverDeps = {
     decrypt,

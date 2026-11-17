@@ -97,6 +97,36 @@ apps/indexer/         src/ (config, event polling, resolver), test/
 apps/web/             app/ (pages and /api routes), components/, lib/, test/
 ```
 
+## Local mock mode (no Zama, no gas)
+
+Plays complete duels on this machine, with no Sepolia, no Zama relayer, no wallet extension and no real gas:
+
+```bash
+yarn install
+yarn dev:local
+```
+
+Needs only Node and Docker (for MongoDB). Then open http://localhost:3000 and click **Player A** or **Player B** in the header. These are Hardhat test accounts that the local node signs for. To play both sides, use a second browser or a private window, or disconnect and pick the other player.
+
+What `yarn dev:local` (`scripts/dev-local.ts`) does:
+
+1. Starts a Hardhat node with the FHEVM mock on port 8546, or reuses one already running there. The default 8545 is left free for other local chains.
+2. Deploys `FoglineDuels` and makes Hardhat account 3 the resolver.
+3. Starts MongoDB with `docker compose up -d mongo` if it is not reachable, and empties the `fogline-local` database, because the chain starts empty every time.
+4. Runs the indexer with `CHAIN=local` and the web app with `NEXT_PUBLIC_CHAIN=local`. Ctrl+C stops everything.
+
+| | Sepolia | Local mock |
+|---|---|---|
+| Chain | Sepolia | Hardhat node, chain id 31337, port 8546 |
+| Wallet | injected browser wallet | built-in Player A / Player B test accounts |
+| Encryption in the web app | relayer SDK in the browser | `POST /api/dev/encrypt` (FHEVM mock, local mode only) |
+| Decryption in the indexer | Zama relayer `publicDecrypt` | FHEVM mock `publicDecrypt` |
+| Database | `MONGO_URL` | `fogline-local` |
+
+The mock is not confidential: the placement goes to the dev API route in clear text, and the Hardhat node logs every decrypted value. Use it to test game flow and UI, not privacy. Override the ports with `LOCAL_RPC_URL` and `LOCAL_MONGO_URL`.
+
+To remove the local MongoDB afterwards: `docker compose down -v`.
+
 ## Prerequisites
 
 - Node 20+
@@ -192,7 +222,7 @@ yarn build    # type-checks engine and indexer, compiles contracts, runs next bu
 | `apps/indexer` | vitest | event parsing, resolver logic, resolve retry scheduling |
 | `apps/web` | vitest | placement helpers, replay, verification, API serialization, filters, error mapping |
 
-Status: the unit and contract tests above pass. The in-browser encryption flow and a full duel on Sepolia have not been run end to end yet.
+Status: the unit and contract tests above pass. A full duel in local mock mode (`yarn dev:local`) has been played end to end in the browser, from create to verified replay. The relayer SDK encryption flow and a full duel on Sepolia have not been run end to end yet.
 
 ## Trust model and known limitations
 

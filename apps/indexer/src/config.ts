@@ -3,6 +3,8 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
 export interface Config {
+  /** "local": Hardhat node with the FHEVM mock (`yarn dev:local`); otherwise Sepolia. */
+  chain: "sepolia" | "local";
   rpcUrl: string;
   mongoUrl: string;
   contract: `0x${string}`;
@@ -14,7 +16,6 @@ export interface Config {
 }
 
 const REQUIRED = [
-  "SEPOLIA_RPC_URL",
   "MONGO_URL",
   "FOGLINE_ADDRESS",
   "RESOLVER_PRIVATE_KEY",
@@ -28,12 +29,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       if (existsSync(p)) loadEnv({ path: p });
     }
   }
-  const missing = REQUIRED.filter((k) => !env[k]);
+  const chain = env.CHAIN === "local" ? "local" : "sepolia";
+  const rpcUrl = chain === "local" ? env.RPC_URL || "http://127.0.0.1:8546" : env.SEPOLIA_RPC_URL;
+  const missing: string[] = REQUIRED.filter((k) => !env[k]);
+  if (!rpcUrl) missing.unshift("SEPOLIA_RPC_URL");
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(", ")}`);
   }
   return {
-    rpcUrl: env.SEPOLIA_RPC_URL!,
+    chain,
+    rpcUrl: rpcUrl!,
     mongoUrl: env.MONGO_URL!,
     contract: env.FOGLINE_ADDRESS as `0x${string}`,
     resolverKey: env.RESOLVER_PRIVATE_KEY as `0x${string}`,

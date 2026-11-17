@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
-import { sepolia } from "wagmi/chains";
+import { appChain } from "@/lib/chain";
 import { isAddress, parseEventLogs, type TransactionReceipt } from "viem";
 import { MiniMap } from "@/components/MiniMap";
 import { TxStatus } from "@/components/TxStatus";
@@ -40,7 +40,7 @@ function duelIdFromReceipt(receipt: TransactionReceipt): bigint | null {
 export default function Lobby() {
   const router = useRouter();
   const { address, isConnected, chainId } = useAccount();
-  const ready = isConnected && chainId === sepolia.id;
+  const ready = isConnected && chainId === appChain.id;
 
   const create = useContractTx();
   const join = useContractTx();
@@ -117,7 +117,7 @@ export default function Lobby() {
             </div>
             {!ready && (
               <p className="mt-3 text-sm text-slate-400">
-                {isConnected ? "Switch to Sepolia to play." : "Connect a wallet on Sepolia to create or join duels."}
+                {isConnected ? `Switch to ${appChain.name} to play.` : `Connect a wallet on ${appChain.name} to create or join duels.`}
               </p>
             )}
             <TxStatus state={create.state} />

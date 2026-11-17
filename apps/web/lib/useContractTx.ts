@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { useAccount, usePublicClient, useWriteContract } from "wagmi";
 import type { Abi, ContractFunctionArgs, ContractFunctionName, Hex, TransactionReceipt } from "viem";
-import { sepolia } from "wagmi/chains";
+import { appChain } from "./chain";
 import { FOGLINE_ADDRESS, foglineDuelsAbi } from "./contract";
 import { readableError } from "./errors";
 
@@ -24,7 +24,7 @@ export type TxState =
  */
 export function useContractTx() {
   const { address } = useAccount();
-  const client = usePublicClient({ chainId: sepolia.id });
+  const client = usePublicClient({ chainId: appChain.id });
   const { writeContractAsync } = useWriteContract();
   const [state, setState] = useState<TxState>({ phase: "idle" });
 
@@ -38,7 +38,7 @@ export function useContractTx() {
     ): Promise<TransactionReceipt | null> => {
       let hash: Hex | undefined;
       try {
-        if (!address || !client) throw new Error("Connect a wallet on Sepolia first.");
+        if (!address || !client) throw new Error(`Connect a wallet on ${appChain.name} first.`);
         if (!FOGLINE_ADDRESS) throw new Error("NEXT_PUBLIC_FOGLINE_ADDRESS is not configured.");
         setState({ phase: "preparing", label });
         // Lazy args let slow preparation (e.g. FHE encryption) show as "preparing".
@@ -49,7 +49,7 @@ export function useContractTx() {
           functionName,
           args: resolved as readonly unknown[],
           account: address,
-          chainId: sepolia.id,
+          chainId: appChain.id,
         };
         await client.simulateContract(params);
         setState({ phase: "wallet", label });

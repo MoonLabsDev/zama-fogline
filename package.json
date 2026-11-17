@@ -10,11 +10,17 @@
     "test": "yarn workspaces run test",
     "build": "yarn workspaces run build",
     "dev:web": "yarn workspace @fogline/web dev",
-    "dev:indexer": "yarn workspace @fogline/indexer dev"
+    "dev:indexer": "yarn workspace @fogline/indexer dev",
+    "dev:local": "tsx scripts/dev-local.ts"
   },
   "resolutions": {
     "micromatch": "^4.0.8",
     "cookie": "^0.7.0",
     "elliptic": "^6.6.1"
+  },
+  "devDependencies": {
+    "mongodb": "^7.0.0",
+    "tsx": "^4.19.0",
+    "viem": "^2.21.0"
   }
 }

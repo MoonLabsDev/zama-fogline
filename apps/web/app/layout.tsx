@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IS_LOCAL } from "@/lib/chain";
 import { Cinzel, Inter } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -28,10 +29,20 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               </Link>
               <NavLinks />
               <div className="ml-auto flex items-center gap-3">
-                <span className="chip hidden sm:inline-flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
-                  Sepolia
-                </span>
+                {IS_LOCAL ? (
+                  <span
+                    className="chip hidden border-amber-500/50 text-amber-200 sm:inline-flex"
+                    title="Hardhat node with the FHEVM mock: no Zama, no real gas, nothing confidential"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-hidden />
+                    Local mock
+                  </span>
+                ) : (
+                  <span className="chip hidden sm:inline-flex">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+                    Sepolia
+                  </span>
+                )}
                 <ConnectButton />
               </div>
             </div>

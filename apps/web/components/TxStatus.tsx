@@ -1,14 +1,13 @@
 "use client";
 
+import { txUrl } from "@/lib/chain";
 import type { TxState } from "@/lib/useContractTx";
-
-const EXPLORER = "https://sepolia.etherscan.io/tx/";
 
 export function TxStatus({ state, preparingText }: { state: TxState; preparingText?: string }) {
   if (state.phase === "idle") return null;
   const link =
-    "hash" in state && state.hash ? (
-      <a className="underline hover:text-white" href={EXPLORER + state.hash} target="_blank" rel="noreferrer">
+    "hash" in state && state.hash && txUrl(state.hash) ? (
+      <a className="underline hover:text-white" href={txUrl(state.hash)!} target="_blank" rel="noreferrer">
         view tx
       </a>
     ) : null;
