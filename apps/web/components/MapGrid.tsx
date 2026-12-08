@@ -51,6 +51,11 @@ export const TERRAIN_STYLE: Record<Terrain, { bg: string; swatch: string; label:
 };
 
 /** Small rule tag in the tile's corner: what the terrain does. */
+/** A boot, marking the movement cost of a tile. */
+function BootPath() {
+  return <path d="M4.5 1.5h4.5v6l4 1.8c.9.4 1.5 1.3 1.5 2.3V14H2.5V8.5l2-1.5Z" fill="currentColor" />;
+}
+
 function TerrainTag({ terrain }: { terrain: Terrain }) {
   if (terrain === "plains") return null;
   const icon =
@@ -71,7 +76,15 @@ function TerrainTag({ terrain }: { terrain: Terrain }) {
       <svg viewBox="0 0 16 16" className="h-[9px] w-[9px]">
         {icon}
       </svg>
-      {terrain !== "water" && <span>+1 · 2</span>}
+      {terrain !== "water" && (
+        <>
+          <span>+1</span>
+          <svg viewBox="0 0 16 16" className="ml-[2px] h-[9px] w-[9px]">
+            <BootPath />
+          </svg>
+          <span>2</span>
+        </>
+      )}
     </span>
   );
 }
