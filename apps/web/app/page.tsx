@@ -90,12 +90,15 @@ export default function Lobby() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16">
-      <section className="relative mt-6 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/60">
+      <section
+        className="relative mt-6 overflow-hidden rounded-2xl border border-amber-300/30 shadow-[inset_0_1px_0_rgba(255,230,160,.12),0_12px_30px_rgba(0,0,0,.45)]"
+        style={{ background: "radial-gradient(ellipse at 75% 50%, rgba(140,170,230,.22), transparent 55%), linear-gradient(135deg, #142555, #0a1433)" }}
+      >
         <div className="pointer-events-none absolute inset-0 fog opacity-40" aria-hidden />
         <div className="relative grid items-center gap-6 p-6 md:grid-cols-[1.1fr_1fr] md:p-10">
           <div>
             <p className="chip border-amber-500/40 text-amber-200">Confidential tactics on Zama FHEVM</p>
-            <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-wide md:text-5xl">
+            <h1 className="mt-4 font-display text-4xl font-bold leading-tight tracking-wide text-[#f6d77b] [text-shadow:0_2px_0_#6b4a0f] md:text-5xl">
               Sealed deployment tactics
             </h1>
             <p className="mt-3 max-w-xl text-slate-300">

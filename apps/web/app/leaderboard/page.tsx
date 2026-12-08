@@ -23,7 +23,7 @@ export default function LeaderboardPage() {
       <header className="flex items-center gap-4">
         <TrophyIcon />
         <div>
-          <h1 className="font-display text-3xl font-bold tracking-wide">Leaderboard</h1>
+          <h1 className="text-[#f6d77b] [text-shadow:0_2px_0_#6b4a0f] font-display text-3xl font-bold tracking-wide">Leaderboard</h1>
           <p className="text-sm text-slate-400">Win 3 points, draw 1, loss 0. Awarded onchain after every duel.</p>
         </div>
       </header>

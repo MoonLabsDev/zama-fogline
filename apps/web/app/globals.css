@@ -7,7 +7,20 @@
   --color-panel: #0f172a;
   --color-side-a: #38bdf8;
   --color-side-b: #fb7185;
-  --color-brass: #f5b544;
+  --color-brass: #f6d77b;
+
+  /* Royal navy & gold: the slate scale is re-tinted towards the navy of the shield logo. */
+  --color-slate-50: #f3f6ff;
+  --color-slate-100: #e6ecff;
+  --color-slate-200: #d3dcf4;
+  --color-slate-300: #b6c3e3;
+  --color-slate-400: #93a3c9;
+  --color-slate-500: #6a7ca8;
+  --color-slate-600: #3f5288;
+  --color-slate-700: #263a72;
+  --color-slate-800: #16295a;
+  --color-slate-900: #0c1a42;
+  --color-slate-950: #060d26;
 }
 
 :root {
@@ -16,22 +29,26 @@
 
 body {
   min-height: 100vh;
-  background-color: var(--color-ink);
+  background-color: #050a1c;
   background-image:
-    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(56, 189, 248, 0.12), transparent 60%),
-    radial-gradient(ellipse 70% 45% at 95% 0%, rgba(251, 113, 133, 0.08), transparent 60%),
-    radial-gradient(ellipse 120% 60% at 50% 110%, rgba(148, 163, 184, 0.08), transparent 70%);
+    radial-gradient(ellipse 90% 55% at 50% -12%, rgba(52, 84, 170, 0.45), transparent 62%),
+    radial-gradient(ellipse 60% 40% at 10% 0%, rgba(246, 215, 123, 0.06), transparent 60%),
+    radial-gradient(ellipse 120% 60% at 50% 110%, rgba(30, 50, 110, 0.35), transparent 70%);
   background-attachment: fixed;
-  color: #e6edf3;
+  color: #e6ecff;
   font-family: var(--font-sans);
 }
 
 @layer components {
   .panel {
-    @apply rounded-xl border border-slate-700/70 bg-slate-900/70 shadow-lg shadow-black/30 backdrop-blur-sm;
+    @apply rounded-xl border border-amber-300/25 backdrop-blur-sm;
+    background: linear-gradient(180deg, rgba(20, 34, 74, 0.82), rgba(10, 20, 48, 0.88));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 230, 160, 0.1),
+      0 12px 30px rgba(0, 0, 0, 0.45);
   }
   .panel-title {
-    @apply flex items-center gap-2 font-display text-lg font-semibold tracking-wide text-slate-100;
+    @apply flex items-center gap-2 font-display text-lg font-semibold tracking-wide text-amber-100;
   }
   .panel-title::before {
     content: "";
@@ -41,16 +58,20 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
-    @apply bg-linear-to-b from-amber-300 to-amber-500 text-slate-950 shadow-md shadow-amber-900/40 hover:from-amber-200 hover:to-amber-400;
+    @apply text-[#241603] hover:brightness-110;
+    background: linear-gradient(180deg, #f6d77b, #c99a2e);
+    box-shadow:
+      0 2px 0 #7a5410,
+      inset 0 1px 0 #fff3c4;
   }
   .btn-secondary {
-    @apply border border-slate-600 bg-slate-800/80 text-slate-100 hover:border-slate-500 hover:bg-slate-700;
+    @apply border border-amber-300/50 bg-slate-900/60 text-amber-200 hover:border-amber-300/80 hover:bg-slate-800;
   }
   .btn-danger {
     @apply border border-rose-800 bg-rose-950/70 text-rose-200 hover:bg-rose-900;
   }
   .chip {
-    @apply inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-medium text-slate-300;
+    @apply inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-300/10 px-2.5 py-0.5 text-xs font-medium text-amber-100;
   }
   .input {
     @apply rounded-lg border border-slate-600 bg-slate-950/80 px-3 py-2 text-sm outline-none focus:border-amber-400;

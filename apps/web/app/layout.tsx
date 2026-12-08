@@ -21,7 +21,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${cinzel.variable} ${inter.variable}`}>
       <body>
         <Providers>
-          <header className="sticky top-0 z-20 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
+          <header className="sticky top-0 z-20 border-b border-amber-300/20 bg-slate-950/80 backdrop-blur-md">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
               <Link href="/" className="flex items-center gap-2" aria-label="Fogline lobby">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
