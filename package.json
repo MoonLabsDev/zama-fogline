@@ -15,6 +15,9 @@
     "dev:resolver": "yarn workspace @fogline/indexer resolve",
     "dev:local": "tsx scripts/dev-local.ts",
     "e2e:local": "tsx scripts/e2e-local.ts",
+    "docker:build": "node scripts/docker-build.mjs",
+    "docker:push": "node scripts/docker-push.mjs",
+    "docker:update": "node scripts/docker-build.mjs && node scripts/docker-push.mjs",
     "postinstall": "node scripts/build-evm-indexer.cjs"
   },
   "resolutions": {

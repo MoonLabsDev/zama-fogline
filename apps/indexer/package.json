@@ -20,11 +20,11 @@
     "dotenv": "^16.4.5",
     "evm-indexer": "github:MoonLabsDev/evm-indexer#0de83cf4c0843a870e74d2fe792c86f21dd0e589",
     "mongodb": "^7.0.0",
+    "tsx": "^4.19.0",
     "viem": "^2.21.0"
   },
   "devDependencies": {
     "@types/node": "^20.19.30",
-    "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
   }

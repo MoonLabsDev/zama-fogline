@@ -12,3 +12,10 @@ fhevmTemp
 coverage
 deployments
 
+.env.release
+
+# VPS stack: local secrets and data
+docker/vps/.env
+docker/vps/env/*.env
+docker/vps/data/
+docker/vps/watchtower_auth/config.json

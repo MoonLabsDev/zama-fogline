@@ -1,0 +1,21 @@
+# Build context is the repo root (scripts/docker-build.mjs)
+**/node_modules
+.git
+.worktree
+docs
+docker
+
+# every env file stays out (secrets, local overrides); NEXT_PUBLIC_* reach the web build as build args
+**/.env*
+
+# build output and local state
+**/.next
+**/dist
+**/artifacts
+**/cache
+**/types
+**/coverage
+**/fhevmTemp
+**/deployments
+apps/indexer/generated
+**/*.log

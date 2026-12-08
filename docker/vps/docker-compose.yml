@@ -1,0 +1,118 @@
+# Fogline on the VPS (Sepolia): pulls the images pushed by `yarn docker:push` (loesil/docker_server:fogline-*).
+# Traefik and Watchtower are not part of this stack: the shared Traefik (instance docker-manager) routes over the
+# external network proxy_traefik, the shared Watchtower updates every container with the watchtower label.
+name: fogline
+
+x-health: &health
+  test:
+    - CMD
+    - node
+    - -e
+    - "fetch('http://127.0.0.1:' + process.env.PORT + '/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 60s
+
+x-backend: &backend
+  image: loesil/docker_server:fogline-indexer
+  restart: unless-stopped
+  networks: [internal]
+  env_file: ./env/indexer.env
+  # evm-indexer finishes the event it is on before it stops; Docker's default 10 s can be too short
+  stop_grace_period: 40s
+  depends_on:
+    mongo:
+      condition: service_healthy
+  labels:
+    - com.centurylinklabs.watchtower.enable=true
+  healthcheck: *health
+
+x-mongo: &mongo
+  MONGO_URI: mongodb://fogline-mongo:27017
+  MONGO_DB: fogline
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    networks:
+      internal:
+        # unique name: web is also on proxy_traefik, where another stack's `mongo` could resolve
+        aliases: [fogline-mongo]
+    volumes:
+      # bind mount next to this file, so `docker compose down -v` cannot remove the data (gitignored)
+      - ./data/mongo:/data/db
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # chain logs of FoglineDuels -> sys_events
+  index:
+    <<: *backend
+    command: ['index']
+    environment:
+      <<: *mongo
+      PORT: '3101'
+
+  # sys_events -> Duel / Player entities
+  process:
+    <<: *backend
+    command: ['process']
+    environment:
+      <<: *mongo
+      PORT: '3102'
+
+  # sealed duels -> public decrypt (Zama relayer), simulate, resolveDuel
+  resolve:
+    <<: *backend
+    command: ['resolve']
+    env_file:
+      - ./env/indexer.env
+      - ./env/resolver.env
+    environment:
+      <<: *mongo
+      PORT: '3103'
+
+  web:
+    image: loesil/docker_server:fogline-web
+    restart: unless-stopped
+    networks:
+      - internal
+      - proxy_traefik
+    environment:
+      <<: *mongo
+    depends_on:
+      mongo:
+        condition: service_healthy
+    labels:
+      - com.centurylinklabs.watchtower.enable=true
+      - traefik.enable=true
+      - traefik.instance=docker-manager
+      - traefik.docker.network=proxy_traefik
+      # router and service names are global in the shared Traefik: keep them prefixed
+      - traefik.http.routers.fogline-web.rule=Host(`${APP_HOST}`)
+      - traefik.http.routers.fogline-web.entrypoints=websecure
+      - traefik.http.routers.fogline-web.tls=true
+      - traefik.http.routers.fogline-web.tls.certresolver=le
+      - traefik.http.services.fogline-web.loadbalancer.server.port=3000
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/leaderboard').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+networks:
+  internal:
+  proxy_traefik:
+    external: true

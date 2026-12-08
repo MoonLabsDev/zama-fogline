@@ -258,6 +258,14 @@ yarn build    # type-checks engine and indexer, compiles contracts, runs next bu
 
 Status: the unit and contract tests above pass. A full duel in local mock mode (`yarn dev:local`) has been played end to end in the browser, from create to verified replay. The relayer SDK encryption flow and a full duel on Sepolia have not been run end to end yet.
 
+## Deployment (Sepolia + VPS)
+
+Three steps, each described in [docker/vps/README.md](docker/vps/README.md):
+
+1. Deploy `FoglineDuels` to Sepolia with a resolver address (`yarn deploy:sepolia` in `packages/contracts`) and fund the resolver with Sepolia ETH.
+2. Build and push the two images with `yarn docker:update`: `fogline-web` (Next.js standalone, the contract address baked in from `apps/web/.env.release`) and `fogline-indexer` (one image for `index`, `process` and `resolve`), both to `loesil/docker_server`.
+3. On the VPS, start `docker/vps/docker-compose.yml`: MongoDB, the three backend processes and the web app at https://fogline.moon-labs.io, behind the shared Traefik and updated by the shared Watchtower.
+
 ## Trust model and known limitations
 
 - The resolver is trusted to award points, but every result is publicly verifiable: the cleartext inputs and replay hash are onchain and the engine is open. The contract only checks that the outcome is 1, 2 or 3; it does not re-simulate the battle.
@@ -265,7 +273,7 @@ Status: the unit and contract tests above pass. A full duel in local mock mode (
 - The indexer backfills from the chain using a persisted block cursor, so it can be restarted, and the entities can be rebuilt from the stored events with `set-revision`.
 - Every pass the resolver retries all sealed duels that are not resolved yet. A failed attempt is recorded in `resolve_jobs` (attempts, next attempt time, last error) with a backoff from 30 s doubling up to 10 min.
 - Placements close at the deadline (`submitPlacement` reverts with `DeadlinePassed`), so after it the duel can only be settled with `claimTimeout`.
-- Local development only: hosting is out of scope. The web app uses polling and the injected wallet connector only.
+- The web app uses polling and the injected wallet connector only.
 
 ## License
 
