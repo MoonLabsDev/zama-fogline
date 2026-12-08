@@ -24,7 +24,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <header className="sticky top-0 z-20 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-md">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
               <Link href="/" className="flex items-center gap-2" aria-label="Fogline lobby">
-                <LogoMark />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/brand/emblem.png" alt="" className="h-9 w-9 drop-shadow-[0_2px_4px_rgba(0,0,0,.6)]" />
                 <span className="font-display text-xl font-bold tracking-wide">Fogline</span>
               </Link>
               <NavLinks />
@@ -51,15 +52,5 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </Providers>
       </body>
     </html>
-  );
-}
-
-function LogoMark() {
-  return (
-    <svg viewBox="0 0 32 32" className="h-7 w-7" aria-hidden>
-      <path d="M16 2 28 9v14L16 30 4 23V9z" fill="#0f172a" stroke="#f5b544" strokeWidth="1.5" />
-      <path d="M8 13c3-2 5 2 8 0s5-2 8 0" fill="none" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" />
-      <path d="M8 19c3-2 5 2 8 0s5-2 8 0" fill="none" stroke="#fb7185" strokeWidth="2" strokeLinecap="round" />
-    </svg>
   );
 }
