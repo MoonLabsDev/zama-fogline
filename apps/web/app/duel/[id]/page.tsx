@@ -189,7 +189,7 @@ export default function DuelPage() {
           <Link href="/" className="text-sm text-slate-400 hover:text-slate-200">
             ← Lobby
           </Link>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-wide">
+          <h1 className="mt-1 font-display text-3xl text-[#f6d77b] [text-shadow:0_2px_0_#6b4a0f] font-bold tracking-wide">
             Duel #{rawId}
             <span className="chip ml-3 align-middle font-sans">{STATUS_LABEL[status] ?? "Unknown"}</span>
           </h1>
