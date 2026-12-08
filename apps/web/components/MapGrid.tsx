@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { medalSrc, SIDE_HEX } from "@/lib/art";
 import type { FrameFx } from "@/lib/replay";
 import { TerrainArt } from "./TerrainArt";
+import { UNIT_TYPE_HEX, UnitGlyph } from "./UnitGlyph";
 
 /** A replay step's board animation; `key` changes every step so the CSS animations restart. */
 export interface BoardFx {
@@ -305,12 +306,22 @@ export function UnitMedal({
 }) {
   const ring = side ? SIDE_HEX[side] : "#64748b";
   return (
-    <span
-      className={`relative block overflow-hidden rounded-full border-2 bg-slate-900 shadow-md shadow-black/50 ${className}`}
-      style={{ borderColor: kind === "hero" ? "#f5b544" : ring, boxShadow: `0 0 0 2px ${ring}55` }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- small static art, no optimisation needed */}
-      <img src={medalSrc(kind, side ?? "A", hero)} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+    <span className={`relative block ${className}`}>
+      <span
+        className="absolute inset-0 overflow-hidden rounded-full border-2 bg-slate-900 shadow-md shadow-black/50"
+        style={{ borderColor: kind === "hero" ? "#f5b544" : ring, boxShadow: `0 0 0 2px ${ring}55` }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element -- small static art, no optimisation needed */}
+        <img src={medalSrc(kind, side ?? "A", hero)} alt="" className="absolute inset-0 h-full w-full object-cover" draggable={false} />
+      </span>
+      {/* Weapon badge, so the troop type reads even when the portrait is tiny. */}
+      <span
+        className="absolute -bottom-[8%] -right-[8%] grid h-[46%] w-[46%] place-items-center rounded-full bg-[#0b1220] p-[7%]"
+        style={{ border: `1.5px solid ${UNIT_TYPE_HEX[kind]}`, color: UNIT_TYPE_HEX[kind] }}
+        aria-hidden
+      >
+        <UnitGlyph kind={kind} />
+      </span>
     </span>
   );
 }
@@ -333,7 +344,7 @@ function UnitToken({ unit, className = "", style }: { unit: MapUnit; className?:
         aria-hidden
       />
       {pct !== undefined && (
-        <span className="absolute -bottom-1 h-1.5 w-[90%] overflow-hidden rounded-full border border-slate-950 bg-slate-900">
+        <span className="absolute -bottom-1 z-10 h-1.5 w-[90%] overflow-hidden rounded-full border border-slate-950 bg-slate-900">
           <span className="block h-full" style={{ width: `${pct * 100}%`, background: hpColor }} />
         </span>
       )}
