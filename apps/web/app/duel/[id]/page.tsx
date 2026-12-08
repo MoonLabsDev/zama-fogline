@@ -196,8 +196,6 @@ export default function DuelPage() {
         </div>
       </header>
 
-      <StatusTimeline status={status} placedA={duel.placedA} placedB={duel.placedB} />
-
       <section className="mt-6 grid gap-3 sm:grid-cols-2">
         <PlayerCard
           side="A"
@@ -461,54 +459,6 @@ function SideCrest({ side }: { side: Side }) {
         {side}
       </text>
     </svg>
-  );
-}
-
-const TIMELINE = ["Created", "Joined", "Placed", "Sealed", "Resolved"] as const;
-
-function StatusTimeline({ status, placedA, placedB }: { status: number; placedA: boolean; placedB: boolean }) {
-  if (status === STATUS.Cancelled) return null;
-  // Index of the last reached step.
-  const reached =
-    status >= STATUS.Resolved
-      ? 4
-      : status === STATUS.Sealed
-        ? 3
-        : placedA || placedB
-          ? 2
-          : status === STATUS.Placing
-            ? 1
-            : 0;
-  return (
-    <ol className="panel mt-5 flex items-center gap-1 px-4 py-3 sm:px-6" aria-label="Duel progress">
-      {TIMELINE.map((label, i) => {
-        const done = i < reached || (i === reached && i === 4);
-        const current = i === reached && i !== 4;
-        return (
-          <li key={label} className="flex flex-1 items-center gap-1 last:flex-none" aria-current={current ? "step" : undefined}>
-            <span className="flex flex-col items-center gap-1">
-              <span
-                className={`flex h-6 w-6 items-center justify-center rounded-full border-2 text-[11px] font-bold ${
-                  done
-                    ? "border-sky-400 bg-sky-500 text-slate-950"
-                    : current
-                      ? "border-amber-400 bg-amber-400/20 text-amber-200"
-                      : "border-slate-600 text-slate-500"
-                }`}
-              >
-                {done ? "✓" : i + 1}
-              </span>
-              <span className={`text-[11px] sm:text-xs ${current ? "text-amber-200" : done ? "text-slate-300" : "text-slate-500"}`}>
-                {label}
-              </span>
-            </span>
-            {i < TIMELINE.length - 1 && (
-              <span className={`mb-5 h-0.5 flex-1 rounded ${i < reached ? "bg-sky-500/70" : "bg-slate-700"}`} />
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
