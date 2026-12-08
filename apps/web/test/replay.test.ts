@@ -87,3 +87,46 @@ describe("naming", () => {
     expect(describeEvent(e.event!, log.units)).toMatch(/moves to \(\d,\d\)/);
   });
 });
+
+describe("frame fx", () => {
+  it("marks adjacent attacks as melee, longer ones as ranged, and snapshots deaths", () => {
+    const seen = { melee: 0, ranged: 0, death: 0, lethal: 0 };
+    for (const log of logs()) {
+      const frames = replayFrames(log);
+      frames.forEach((f, i) => {
+        const e = f.event;
+        if (!e) return expect(f.fx).toBeUndefined();
+        const before = frames[i - 1].units;
+        if (e.type === "attack") {
+          const fx = f.fx!;
+          expect(fx.type === "melee" || fx.type === "ranged").toBe(true);
+          if (fx.type !== "melee" && fx.type !== "ranged") return;
+          const a = before.find((u) => u.id === e.unit)!;
+          const t = before.find((u) => u.id === e.target)!;
+          expect(fx.from).toEqual([a.x, a.y]);
+          expect(fx.to).toEqual([t.x, t.y]);
+          expect(fx.damage).toBe(e.damage);
+          const dist = Math.abs(a.x - t.x) + Math.abs(a.y - t.y);
+          expect(fx.type).toBe(dist > 1 ? "ranged" : "melee");
+          seen[fx.type]++;
+          expect(fx.lethal).toBe(e.targetHp === 0);
+          if (fx.lethal) seen.lethal++;
+        } else if (e.type === "death") {
+          const fx = f.fx!;
+          expect(fx.type).toBe("death");
+          if (fx.type !== "death") return;
+          expect(fx.unit.id).toBe(e.unit);
+          expect(f.units.some((u) => u.id === e.unit)).toBe(false);
+          const d = before.find((u) => u.id === e.unit)!;
+          expect(fx.at).toEqual([d.x, d.y]);
+          seen.death++;
+        } else if (e.type === "move") {
+          expect(f.fx).toBeUndefined();
+        }
+      });
+    }
+    expect(seen.melee).toBeGreaterThan(0);
+    expect(seen.death).toBeGreaterThan(0);
+    expect(seen.lethal).toBe(seen.death);
+  });
+});

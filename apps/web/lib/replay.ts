@@ -5,7 +5,21 @@ export interface Frame {
   units: Unit[];
   event?: BattleEvent;
   highlight?: { from?: [number, number]; to?: [number, number]; target?: number };
+  /** What to animate on the board for this step. */
+  fx?: FrameFx;
 }
+
+type Tile = [number, number];
+
+/**
+ * Board animation for one replay step. An attack over more than one tile (archers, Falcon Eye)
+ * is ranged and fires a projectile; an adjacent one is a melee lunge. A death keeps a snapshot
+ * of the unit, since it is already gone from the frame's units.
+ */
+export type FrameFx =
+  | { type: "melee" | "ranged"; attacker: number; target: number; from: Tile; to: Tile; damage: number; lethal: boolean }
+  | { type: "heal"; target: number; at: Tile; amount: number }
+  | { type: "death"; unit: Unit; at: Tile };
 
 const KIND_NAMES = { spearman: "Spearman", rider: "Rider", archer: "Archer", hero: "Hero" } as const;
 
@@ -56,10 +70,41 @@ export function replayFrames(log: BattleLog): Frame[] {
         const d = before.find((u) => u.id === e.unit);
         highlight = d ? { to: [d.x, d.y] } : undefined;
       }
-      frames.push({ round: r.round, units, event: e, highlight });
+      frames.push({ round: r.round, units, event: e, highlight, fx: fxFor(e, before) });
     }
   }
   return frames;
+}
+
+function fxFor(e: BattleEvent, before: readonly Unit[]): FrameFx | undefined {
+  const at = (id: number): Tile | undefined => {
+    const u = before.find((x) => x.id === id);
+    return u ? [u.x, u.y] : undefined;
+  };
+  if (e.type === "attack") {
+    const from = at(e.unit);
+    const to = at(e.target);
+    if (!from || !to) return undefined;
+    const dist = Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]);
+    return {
+      type: dist > 1 ? "ranged" : "melee",
+      attacker: e.unit,
+      target: e.target,
+      from,
+      to,
+      damage: e.damage,
+      lethal: e.targetHp === 0,
+    };
+  }
+  if (e.type === "heal") {
+    const to = at(e.target);
+    return to ? { type: "heal", target: e.target, at: to, amount: e.amount } : undefined;
+  }
+  if (e.type === "death") {
+    const u = before.find((x) => x.id === e.unit);
+    return u ? { type: "death", unit: { ...u, hp: 0 }, at: [u.x, u.y] } : undefined;
+  }
+  return undefined;
 }
 
 /** Readable one-line caption; `roster` supplies kinds/heroes (log.units plus anything removed is irrelevant here). */

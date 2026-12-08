@@ -5,54 +5,6 @@ import type { BattleLog, Side, Unit } from "@fogline/engine";
 import { MapGrid, UnitMedal } from "@/components/MapGrid";
 import { describeEvent, replayFrames, unitName } from "@/lib/replay";
 
-const REASON_TEXT: Record<string, string> = {
-  hero: "a hero fell",
-  wipe: "one army was wiped out",
-  hp: "most remaining HP after round 20",
-  draw: "equal remaining HP after round 20",
-};
-
-export function BattleSummary({ log }: { log: BattleLog }) {
-  const { outcome, reason, hpA, hpB } = log.result;
-  const headline = outcome === 3 ? "Draw" : outcome === 1 ? "Player A wins" : "Player B wins";
-  const tone =
-    outcome === 1
-      ? "border-sky-600/60 from-sky-950/80 text-sky-200"
-      : outcome === 2
-        ? "border-rose-600/60 from-rose-950/80 text-rose-200"
-        : "border-amber-600/50 from-amber-950/60 text-amber-200";
-  const maxA = log.units.filter((u) => u.side === "A").reduce((t, u) => t + u.maxHp, 0) || 1;
-  const maxB = log.units.filter((u) => u.side === "B").reduce((t, u) => t + u.maxHp, 0) || 1;
-  return (
-    <div className={`rounded-xl border bg-linear-to-r to-slate-900/70 p-5 ${tone}`}>
-      <p className="font-display text-3xl font-bold tracking-wide">{headline}</p>
-      <p className="mt-1 text-sm text-slate-300">Decided by {REASON_TEXT[reason] ?? reason}.</p>
-      <div className="mt-4 grid max-w-md gap-2 text-sm">
-        <HpBar label="Player A" hp={hpA} max={maxA} color="#38bdf8" />
-        <HpBar label="Player B" hp={hpB} max={maxB} color="#fb7185" />
-      </div>
-      {log.setup.length > 0 && (
-        <p className="mt-3 text-xs text-slate-400">
-          Setup: {log.setup.length} unit{log.setup.length > 1 ? "s were" : " was"} removed before round 1 (water or
-          shared tile).
-        </p>
-      )}
-    </div>
-  );
-}
-
-function HpBar({ label, hp, max, color }: { label: string; hp: number; max: number; color: string }) {
-  return (
-    <div className="flex items-center gap-3">
-      <span className="w-20 shrink-0 text-slate-300">{label}</span>
-      <span className="h-2 flex-1 overflow-hidden rounded-full bg-slate-800">
-        <span className="block h-full rounded-full" style={{ width: `${Math.min(100, (hp / max) * 100)}%`, background: color }} />
-      </span>
-      <span className="w-14 shrink-0 text-right font-mono text-slate-300">{hp} HP</span>
-    </div>
-  );
-}
-
 const SPEEDS = [1, 2, 4] as const;
 
 export function Replay({ log }: { log: BattleLog }) {
@@ -100,7 +52,12 @@ export function Replay({ log }: { log: BattleLog }) {
             step {index} / {last}
           </span>
         </div>
-        <MapGrid map={log.map} units={frame.units} marks={frame.highlight} />
+        <MapGrid
+          map={log.map}
+          units={frame.units}
+          marks={frame.highlight}
+          fx={frame.fx ? { key: index, value: frame.fx, ms: Math.round(760 / speed) } : undefined}
+        />
         <p className="panel mt-3 min-h-[3rem] px-4 py-2.5 text-base" aria-live="polite">
           {caption}
         </p>
@@ -147,6 +104,12 @@ export function Replay({ log }: { log: BattleLog }) {
           aria-label="Replay position"
           className="mt-3 w-full accent-amber-400"
         />
+        {log.setup.length > 0 && (
+          <p className="mt-2 text-xs text-slate-400">
+            Setup: {log.setup.length} unit{log.setup.length > 1 ? "s were" : " was"} removed before round 1 (water or
+            shared tile).
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-4">

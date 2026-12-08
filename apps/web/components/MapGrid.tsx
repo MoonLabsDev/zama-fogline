@@ -1,8 +1,17 @@
 "use client";
 
 import type { GameMap, Side, Terrain, UnitKind } from "@fogline/engine";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { medalSrc, SIDE_HEX } from "@/lib/art";
+import type { FrameFx } from "@/lib/replay";
+
+/** A replay step's board animation; `key` changes every step so the CSS animations restart. */
+export interface BoardFx {
+  key: number;
+  value: FrameFx;
+  /** Length of one step's animation. */
+  ms: number;
+}
 
 export interface MapUnit {
   id?: number | string;
@@ -63,6 +72,7 @@ export function MapGrid({
   highlightHalf,
   onTileClick,
   marks,
+  fx,
   className = "",
 }: {
   map: GameMap;
@@ -72,16 +82,27 @@ export function MapGrid({
   onTileClick?: (x: number, y: number) => void;
   /** Outlined tiles, e.g. the actor and target of the current replay event. */
   marks?: { from?: [number, number]; to?: [number, number] };
+  fx?: BoardFx;
   className?: string;
 }) {
   const byTile = new Map<number, MapUnit>();
   for (const u of units) byTile.set(u.y * 8 + u.x, u);
+  const f = fx?.value;
+  const dir = f && (f.type === "melee" || f.type === "ranged") ? direction(f.from, f.to) : undefined;
+  const fxVars = fx
+    ? ({ "--fx-ms": `${fx.ms}ms`, "--dx": dir?.[0] ?? 0, "--dy": dir?.[1] ?? 0 } as CSSProperties)
+    : undefined;
 
   return (
     <div
       className={`relative w-full max-w-[560px] rounded-xl border border-slate-700 bg-slate-950 p-1.5 shadow-xl shadow-black/40 ${className}`}
     >
-      <div className="grid aspect-square grid-cols-8 grid-rows-8 gap-[2px] overflow-hidden rounded-lg" role="grid" aria-label="Battle map, row 0 at the top">
+      <div
+        className="relative grid aspect-square grid-cols-8 grid-rows-8 gap-[2px] overflow-hidden rounded-lg"
+        role="grid"
+        aria-label="Battle map, row 0 at the top"
+        style={fxVars}
+      >
         {map.tiles.map((terrain, i) => {
           const x = i % 8;
           const y = Math.floor(i / 8);
@@ -92,6 +113,7 @@ export function MapGrid({
           const title = `(${x}, ${y}) ${style.label}${unit ? ` — ${unit.side} ${unit.kind}` : ""}`;
           const isFrom = !!marks?.from && marks.from[0] === x && marks.from[1] === y;
           const isTo = !!marks?.to && marks.to[0] === x && marks.to[1] === y;
+          const role = fx && f ? tileRole(f, unit, x, y) : undefined;
           const content = (
             <>
               {TERRAIN_ICON[terrain] && (
@@ -105,12 +127,18 @@ export function MapGrid({
                   className={`pointer-events-none absolute inset-0 z-10 ring-2 ring-inset ${isTo ? "ring-amber-300 shadow-[inset_0_0_12px_rgba(252,211,77,.6)]" : "ring-white/70"}`}
                 />
               )}
-              {unit && <UnitToken unit={unit} />}
+              {unit &&
+                (role ? (
+                  <UnitToken key={`${unit.id ?? i}-${fx!.key}`} unit={unit} className={role.token} />
+                ) : (
+                  <UnitToken unit={unit} />
+                ))}
+              {fx && role?.overlay}
               {fogged && <span className="fog pointer-events-none absolute inset-0" />}
               {y === 3 && <span className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-px bg-amber-200/50" />}
             </>
           );
-          const base = "relative flex min-h-0 min-w-0 items-center justify-center";
+          const base = `relative flex min-h-0 min-w-0 items-center justify-center ${role ? "z-30" : ""}`;
           return onTileClick ? (
             <button
               key={i}
@@ -129,8 +157,103 @@ export function MapGrid({
             </div>
           );
         })}
+        {fx && f?.type === "ranged" && <Arrow key={`arrow-${fx.key}`} from={f.from} to={f.to} />}
       </div>
     </div>
+  );
+}
+
+function direction(from: [number, number], to: [number, number]): [number, number] {
+  return [Math.sign(to[0] - from[0]), Math.sign(to[1] - from[1])];
+}
+
+/** What a tile shows for the current effect: a class for its unit and/or an overlay. */
+function tileRole(f: FrameFx, unit: MapUnit | undefined, x: number, y: number): { token?: string; overlay?: ReactNode } | undefined {
+  if (f.type === "melee" || f.type === "ranged") {
+    if (unit?.id === f.attacker) return { token: f.type === "melee" ? "fx-lunge" : "fx-draw" };
+    if (unit?.id === f.target) {
+      const late = f.type === "ranged";
+      return {
+        token: late ? "fx-hit-late" : "fx-hit",
+        overlay: (
+          <>
+            {!late && <Slash />}
+            <DamageNumber text={`-${f.damage}`} late={late} lethal={f.lethal} />
+          </>
+        ),
+      };
+    }
+    return undefined;
+  }
+  if (f.type === "heal" && unit?.id === f.target) {
+    return { overlay: <DamageNumber text={`+${f.amount}`} heal /> };
+  }
+  if (f.type === "death" && f.at[0] === x && f.at[1] === y && !unit) {
+    return { overlay: <DyingUnit unit={f.unit} /> };
+  }
+  return undefined;
+}
+
+/** Painted slash and ink splatter across a melee target. */
+function Slash() {
+  return (
+    <svg viewBox="0 0 100 100" className="pointer-events-none absolute -inset-[15%] z-10 h-[130%] w-[130%]" aria-hidden>
+      <path className="fx-slash" d="M10 78 C 30 60, 60 36, 92 14" fill="none" stroke="#f8fafc" strokeWidth="9" strokeLinecap="round" />
+      <path className="fx-slash" d="M10 78 C 30 60, 60 36, 92 14" fill="none" stroke="#fb7185" strokeWidth="3" strokeLinecap="round" />
+      <g className="fx-ink" fill="#7f1d1d">
+        <circle cx="70" cy="30" r="4" />
+        <circle cx="82" cy="40" r="2.5" />
+        <circle cx="60" cy="22" r="2" />
+        <circle cx="88" cy="26" r="1.6" />
+      </g>
+    </svg>
+  );
+}
+
+function DamageNumber({ text, late, lethal, heal }: { text: string; late?: boolean; lethal?: boolean; heal?: boolean }) {
+  const color = heal ? "text-emerald-300" : lethal ? "text-red-400" : "text-amber-300";
+  return (
+    <span
+      className={`${late ? "fx-num-late" : "fx-num"} pointer-events-none absolute left-1/2 top-[18%] z-20 whitespace-nowrap font-display text-[clamp(14px,3.4vw,26px)] font-bold leading-none ${color} [text-shadow:0_0_8px_#000,0_2px_0_#000]`}
+      aria-hidden
+    >
+      {text}
+    </span>
+  );
+}
+
+/** Arrow flying from the archer's tile to the target's tile. */
+function Arrow({ from, to }: { from: [number, number]; to: [number, number] }) {
+  const dx = to[0] - from[0];
+  const dy = to[1] - from[1];
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return (
+    <div
+      className="pointer-events-none absolute z-40 grid h-[12.5%] w-[12.5%] place-items-center"
+      style={{ left: `${from[0] * 12.5}%`, top: `${from[1] * 12.5}%` }}
+      aria-hidden
+    >
+      <div className="fx-arrow grid h-full w-full place-items-center" style={{ "--dx": dx, "--dy": dy } as CSSProperties}>
+        <svg viewBox="0 0 60 12" className="h-[22%] w-[90%]" style={{ transform: `rotate(${angle}deg)` }}>
+          <path d="M0 6h46" stroke="#e2e8f0" strokeWidth="2.5" />
+          <path d="M46 1 60 6 46 11z" fill="#e2e8f0" />
+          <path d="M0 6 6 1M0 6l6 5M5 6l6-5M5 6l6 5" stroke="#f5b544" strokeWidth="1.5" />
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/** A fallen unit: greys out and fades into smoke under a skull. */
+function DyingUnit({ unit }: { unit: MapUnit }) {
+  return (
+    <span className="pointer-events-none relative z-[5] flex aspect-square h-[82%] items-center justify-center" aria-hidden>
+      <span className="fx-smoke absolute -inset-[30%] rounded-full bg-[radial-gradient(circle,#94a3b8cc,transparent_65%)]" />
+      <span className="fx-die block h-full w-full">
+        <UnitMedal kind={unit.kind} hero={unit.hero} side={unit.side} className="h-full w-full" />
+      </span>
+      <span className="fx-skull absolute inset-0 grid place-items-center text-[clamp(16px,4vw,30px)] leading-none drop-shadow">☠</span>
+    </span>
   );
 }
 
@@ -157,12 +280,12 @@ export function UnitMedal({
   );
 }
 
-function UnitToken({ unit }: { unit: MapUnit }) {
+function UnitToken({ unit, className = "" }: { unit: MapUnit; className?: string }) {
   const pct =
     unit.hp !== undefined && unit.maxHp ? Math.max(0, Math.min(1, unit.hp / unit.maxHp)) : undefined;
   const hpColor = pct === undefined ? "" : pct > 0.5 ? "#34d399" : pct > 0.25 ? "#fbbf24" : "#f87171";
   return (
-    <span className="relative z-[5] flex aspect-square h-[82%] flex-col items-center justify-center">
+    <span className={`relative z-[5] flex aspect-square h-[82%] flex-col items-center justify-center ${className}`}>
       <UnitMedal kind={unit.kind} hero={unit.hero} side={unit.side} className="h-full w-full" />
       {unit.kind === "hero" && (
         <span className="absolute -top-1 left-1/2 -translate-x-1/2 text-[clamp(8px,1.6vw,12px)] leading-none text-amber-300 drop-shadow">

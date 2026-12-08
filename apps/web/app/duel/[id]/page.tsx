@@ -14,14 +14,16 @@ import {
   type Side,
   type UnitKind,
 } from "@fogline/engine";
-import { MapGrid, type MapUnit } from "@/components/MapGrid";
+import { MapGrid, UnitMedal, type MapUnit } from "@/components/MapGrid";
 import { ReplaySection } from "@/components/ReplaySection";
 import { LockIcon, PlacementEditor } from "@/components/PlacementEditor";
 import { TxStatus } from "@/components/TxStatus";
 import { FOGLINE_ADDRESS, foglineDuelsAbi } from "@/lib/contract";
 import { encryptPlacement } from "@/lib/fhe";
 import { formatCountdown, sameAddress, shortAddress, ZERO_ADDRESS } from "@/lib/format";
+import { cardResults, type CardResult } from "@/lib/result";
 import { useContractTx } from "@/lib/useContractTx";
+import { verifyDuel } from "@/lib/verify";
 
 const STATUS = { None: 0, Open: 1, Placing: 2, Sealed: 3, Resolved: 4, Cancelled: 5 } as const;
 const STATUS_LABEL = ["Unknown", "Open", "Placing", "Sealed", "Resolved", "Cancelled"];
@@ -102,6 +104,23 @@ export default function DuelPage() {
   const cancel = useContractTx();
   const claim = useContractTx();
 
+  // The battle replayed in the browser from the onchain cleartexts, once the duel is resolved.
+  const resolvedLog = useMemo(() => {
+    if (!duel || duel.status !== STATUS.Resolved || duel.forfeit) return null;
+    try {
+      return verifyDuel({
+        mapSeed: BigInt(duel.mapSeed),
+        clearA: Number(duel.clearA),
+        clearB: Number(duel.clearB),
+        clearSeed: BigInt(duel.clearSeed),
+        outcome: Number(duel.outcome),
+        replayHash: duel.replayHash,
+      }).log;
+    } catch {
+      return null;
+    }
+  }, [duel]);
+
   const [ownPlacement, setOwnPlacement] = useState<Placement | null>(null);
   useEffect(() => {
     setOwnPlacement(address && validId ? loadOwnPlacement(rawId, address) : null);
@@ -160,17 +179,8 @@ export default function DuelPage() {
   }
 
   const outcome = Number(duel.outcome);
-  const winnerSide: Side | null = outcome === 1 ? "A" : outcome === 2 ? "B" : null;
-  const outcomeText =
-    outcome === 3
-      ? "Draw"
-      : winnerSide
-        ? side
-          ? side === winnerSide
-            ? "You won!"
-            : "You lost."
-          : `Player ${winnerSide} won`
-        : "Resolved";
+  const resolved = status === STATUS.Resolved;
+  const results = resolved ? cardResults({ outcome, forfeit: duel.forfeit, log: resolvedLog, viewer: side }) : null;
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16 pt-6">
@@ -196,6 +206,7 @@ export default function DuelPage() {
           placed={duel.placedA}
           you={side === "A"}
           note="Top half (rows 0–3)"
+          result={results?.A}
         />
         <PlayerCard
           side="B"
@@ -204,6 +215,7 @@ export default function DuelPage() {
           placed={duel.placedB}
           you={side === "B"}
           note="Bottom half (rows 4–7)"
+          result={results?.B}
           waiting={
             hasB ? undefined : opponent !== ZERO_ADDRESS ? `Challenged: ${shortAddress(opponent)}` : "Open to anyone"
           }
@@ -265,13 +277,7 @@ export default function DuelPage() {
         </Banner>
       )}
       {status === STATUS.Cancelled && <Banner tone="muted">This duel was cancelled.</Banner>}
-      {status === STATUS.Resolved && (
-        <Banner tone={side && side === winnerSide ? "good" : "info"}>
-          {outcomeText}
-          {duel.forfeit ? " (by forfeit: the other side did not place in time)" : ""}
-        </Banner>
-      )}
-
+      {!resolved && (
       <section className="mt-6">
         {canPlace ? (
           <>
@@ -304,11 +310,13 @@ export default function DuelPage() {
           </>
         )}
       </section>
+      )}
 
       {status === STATUS.Resolved && (
         <ReplaySection
           id={rawId}
           forfeit={duel.forfeit}
+          local={resolvedLog}
           onchain={{
             mapSeed: BigInt(duel.mapSeed),
             clearA: Number(duel.clearA),
@@ -342,6 +350,7 @@ function PlayerCard({
   you,
   note,
   waiting,
+  result,
 }: {
   side: Side;
   label: string;
@@ -350,7 +359,9 @@ function PlayerCard({
   you: boolean;
   note: string;
   waiting?: string;
+  result?: CardResult;
 }) {
+  if (result) return <ResultCard side={side} label={label} address={address} you={you} result={result} />;
   const accent = side === "A" ? "text-sky-300 bg-sky-950/30" : "text-rose-300 bg-rose-950/30";
   return (
     <div className={`panel flex items-center gap-4 p-4 ${accent}`}>
@@ -379,6 +390,65 @@ function PlayerCard({
         <p className="text-xs text-slate-500">{note}</p>
       </div>
     </div>
+  );
+}
+
+/** A resolved player's card: hero portrait (crowned or cracked) and the result in large type. */
+function ResultCard({
+  side,
+  label,
+  address,
+  you,
+  result,
+}: {
+  side: Side;
+  label: string;
+  address?: string;
+  you: boolean;
+  result: CardResult;
+}) {
+  const won = result.state === "won";
+  const lost = result.state === "lost";
+  return (
+    <div
+      className={`panel flex items-center gap-4 p-4 ${side === "A" ? "bg-sky-950/30" : "bg-rose-950/30"} ${won ? "border-amber-500/60" : ""}`}
+    >
+      <div className="relative h-16 w-16 shrink-0">
+        {won && <span className="absolute -inset-2 rounded-full bg-[radial-gradient(circle,#f5b54466,transparent_70%)]" aria-hidden />}
+        {result.hero !== undefined ? (
+          <UnitMedal kind="hero" hero={result.hero} side={side} className={`h-16 w-16 ${lost ? "opacity-60 grayscale" : ""}`} />
+        ) : (
+          <span className={`grid h-16 w-16 place-items-center ${lost ? "opacity-60 grayscale" : ""}`}>
+            <SideCrest side={side} />
+          </span>
+        )}
+        {won && <CrownIcon className="absolute -top-3 left-1/2 h-4 w-6 -translate-x-1/2" />}
+        {lost && (
+          <svg viewBox="0 0 64 64" className="absolute inset-0" aria-hidden>
+            <path d="M30 4 36 22 28 30 38 44 32 60" fill="none" stroke="#0b1020" strokeWidth="3" />
+            <path d="M30 4 36 22 28 30 38 44 32 60" fill="none" stroke="#cbd5e1" strokeWidth="1" />
+          </svg>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className={`font-display text-2xl font-bold ${won ? "text-amber-300" : "text-slate-300"}`}>{result.title}</p>
+        <p className={`truncate font-display text-sm ${side === "A" ? "text-sky-300" : "text-rose-300"}`} title={address}>
+          {label}
+          {you && <span className="chip ml-2 font-sans text-xs">you</span>}
+          {address && <span className="ml-2 font-mono text-xs text-slate-400">{shortAddress(address)}</span>}
+        </p>
+        <p className="text-xs text-slate-400">{result.detail}</p>
+      </div>
+    </div>
+  );
+}
+
+function CrownIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 18" className={className} aria-hidden>
+      <path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12z" fill="#f5b544" stroke="#7c5a14" strokeWidth=".8" />
+      <circle cx="12" cy="1.8" r="1.4" fill="#fde68a" />
+    </svg>
   );
 }
 
