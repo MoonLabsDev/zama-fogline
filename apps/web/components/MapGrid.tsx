@@ -4,6 +4,7 @@ import type { GameMap, Side, Terrain, UnitKind } from "@fogline/engine";
 import type { CSSProperties, ReactNode } from "react";
 import { medalSrc, SIDE_HEX } from "@/lib/art";
 import type { FrameFx } from "@/lib/replay";
+import { TerrainArt } from "./TerrainArt";
 
 /** A replay step's board animation; `key` changes every step so the CSS animations restart. */
 export interface BoardFx {
@@ -39,7 +40,7 @@ export const TERRAIN_STYLE: Record<Terrain, { bg: string; swatch: string; label:
   },
   hill: {
     bg: "radial-gradient(circle at 50% 35%, #a8c070 0%, #7f9a4f 70%, #6a8443 100%)",
-    swatch: "#a17a45",
+    swatch: "#8e8578",
     label: "Hill: +1 range for ranged units, costs 2 movement",
   },
   water: {
@@ -48,73 +49,6 @@ export const TERRAIN_STYLE: Record<Terrain, { bg: string; swatch: string; label:
     label: "Water: impassable",
   },
 };
-
-/** Deterministic 0..999 per tile, so plains tufts don't jump between renders. */
-const tileHash = (i: number, salt = 0) => (((i + 1) * 2654435761 + salt * 40503) >>> 0) % 1000;
-
-function PaintedTree({ cx, cy, r, fill, shade }: { cx: number; cy: number; r: number; fill: string; shade: string }) {
-  return (
-    <g>
-      <ellipse cx={cx + r * 0.3} cy={cy + r * 1.25} rx={r * 0.9} ry={r * 0.3} fill="#000" opacity=".25" />
-      <rect x={cx - r * 0.12} y={cy + r * 0.4} width={r * 0.24} height={r * 0.8} fill="#4a3320" />
-      <circle cx={cx} cy={cy} r={r} fill={shade} />
-      <circle cx={cx - r * 0.2} cy={cy - r * 0.2} r={r * 0.72} fill={fill} />
-    </g>
-  );
-}
-
-/** Painted terrain art for one tile. */
-function TerrainArt({ terrain, index }: { terrain: Terrain; index: number }) {
-  let art: ReactNode;
-  if (terrain === "plains") {
-    art = [0, 1, 2].map((k) => {
-      const x = 6 + (tileHash(index, k) % 28);
-      const y = 8 + (tileHash(index, k + 7) % 26);
-      return (
-        <path
-          key={k}
-          d={`M${x} ${y}l1.5-4M${x + 2} ${y}l0-5M${x + 4} ${y}l-1.5-4`}
-          stroke="#4f7a35"
-          strokeWidth="1"
-          strokeLinecap="round"
-        />
-      );
-    });
-  } else if (terrain === "forest") {
-    art = (
-      <>
-        <PaintedTree cx={12} cy={13} r={7} fill="#4c9152" shade="#255c2c" />
-        <PaintedTree cx={28} cy={15} r={6.5} fill="#438a4a" shade="#1f5226" />
-        <PaintedTree cx={19} cy={26} r={7.5} fill="#56a05b" shade="#2a6430" />
-      </>
-    );
-  } else if (terrain === "hill") {
-    art = (
-      <>
-        <ellipse cx="21" cy="33" rx="17" ry="3.5" fill="#000" opacity=".2" />
-        <path d="M3 32C8 14 15 8 21 8s14 8 17 24Z" fill="#a17a45" />
-        <path d="M21 8c6 0 14 8 17 24H24C24 20 23 12 21 8Z" fill="#7a5a30" />
-        <path d="M14 15c3-4 5-6 7-7-1 4-3 6-7 7Z" fill="#e9d6a6" opacity=".6" />
-      </>
-    );
-  } else {
-    art = (
-      <path
-        d="M5 14q4-3 8 0t8 0M18 26q4-3 8 0t8 0"
-        fill="none"
-        stroke="#cfe9ff"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-        opacity=".6"
-      />
-    );
-  }
-  return (
-    <svg viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
-      {art}
-    </svg>
-  );
-}
 
 /** Small rule tag in the tile's corner: what the terrain does. */
 function TerrainTag({ terrain }: { terrain: Terrain }) {
