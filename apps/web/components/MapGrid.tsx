@@ -26,45 +26,121 @@ export interface MapUnit {
   maxHp?: number;
 }
 
-export const TERRAIN_STYLE: Record<Terrain, { bg: string; label: string }> = {
+export const TERRAIN_STYLE: Record<Terrain, { bg: string; swatch: string; label: string }> = {
   plains: {
-    bg: "radial-gradient(circle at 30% 25%, #8fb265 0%, #6f9a4c 60%, #5d8640 100%)",
+    bg: "radial-gradient(circle at 30% 30%, #9cc06d 0%, #6f9a4c 65%, #5b8440 100%)",
+    swatch: "#6f9a4c",
     label: "Plains",
   },
   forest: {
-    bg: "radial-gradient(circle at 40% 30%, #3f7445 0%, #2c5a33 65%, #234a2a 100%)",
+    bg: "radial-gradient(circle at 40% 30%, #4f8450 0%, #2f5d35 70%, #24492a 100%)",
+    swatch: "#2f5d35",
     label: "Forest: +1 defence, costs 2 movement",
   },
   hill: {
-    bg: "radial-gradient(circle at 50% 30%, #b8925a 0%, #997440 65%, #7d5e33 100%)",
+    bg: "radial-gradient(circle at 50% 35%, #a8c070 0%, #7f9a4f 70%, #6a8443 100%)",
+    swatch: "#a17a45",
     label: "Hill: +1 range for ranged units, costs 2 movement",
   },
   water: {
-    bg: "linear-gradient(160deg, #3b74b3 0%, #2a5a92 55%, #1f4777 100%)",
+    bg: "linear-gradient(160deg, #4a8ccc 0%, #2a5f9a 60%, #1f4a7d 100%)",
+    swatch: "#2a5f9a",
     label: "Water: impassable",
   },
 };
 
-const TERRAIN_ICON: Record<Terrain, ReactNode> = {
-  plains: null,
-  forest: (
-    <svg viewBox="0 0 24 24" className="h-full w-full" aria-hidden>
-      <path d="M7 3 2 13h3l-3 5h10l-3-5h3z" fill="#1c3d22" opacity=".8" />
-      <path d="M17 6l-4 7h2.5L13 17h8l-2.5-4H21z" fill="#173419" opacity=".85" />
+/** Deterministic 0..999 per tile, so plains tufts don't jump between renders. */
+const tileHash = (i: number, salt = 0) => (((i + 1) * 2654435761 + salt * 40503) >>> 0) % 1000;
+
+function PaintedTree({ cx, cy, r, fill, shade }: { cx: number; cy: number; r: number; fill: string; shade: string }) {
+  return (
+    <g>
+      <ellipse cx={cx + r * 0.3} cy={cy + r * 1.25} rx={r * 0.9} ry={r * 0.3} fill="#000" opacity=".25" />
+      <rect x={cx - r * 0.12} y={cy + r * 0.4} width={r * 0.24} height={r * 0.8} fill="#4a3320" />
+      <circle cx={cx} cy={cy} r={r} fill={shade} />
+      <circle cx={cx - r * 0.2} cy={cy - r * 0.2} r={r * 0.72} fill={fill} />
+    </g>
+  );
+}
+
+/** Painted terrain art for one tile. */
+function TerrainArt({ terrain, index }: { terrain: Terrain; index: number }) {
+  let art: ReactNode;
+  if (terrain === "plains") {
+    art = [0, 1, 2].map((k) => {
+      const x = 6 + (tileHash(index, k) % 28);
+      const y = 8 + (tileHash(index, k + 7) % 26);
+      return (
+        <path
+          key={k}
+          d={`M${x} ${y}l1.5-4M${x + 2} ${y}l0-5M${x + 4} ${y}l-1.5-4`}
+          stroke="#4f7a35"
+          strokeWidth="1"
+          strokeLinecap="round"
+        />
+      );
+    });
+  } else if (terrain === "forest") {
+    art = (
+      <>
+        <PaintedTree cx={12} cy={13} r={7} fill="#4c9152" shade="#255c2c" />
+        <PaintedTree cx={28} cy={15} r={6.5} fill="#438a4a" shade="#1f5226" />
+        <PaintedTree cx={19} cy={26} r={7.5} fill="#56a05b" shade="#2a6430" />
+      </>
+    );
+  } else if (terrain === "hill") {
+    art = (
+      <>
+        <ellipse cx="21" cy="33" rx="17" ry="3.5" fill="#000" opacity=".2" />
+        <path d="M3 32C8 14 15 8 21 8s14 8 17 24Z" fill="#a17a45" />
+        <path d="M21 8c6 0 14 8 17 24H24C24 20 23 12 21 8Z" fill="#7a5a30" />
+        <path d="M14 15c3-4 5-6 7-7-1 4-3 6-7 7Z" fill="#e9d6a6" opacity=".6" />
+      </>
+    );
+  } else {
+    art = (
+      <path
+        d="M5 14q4-3 8 0t8 0M18 26q4-3 8 0t8 0"
+        fill="none"
+        stroke="#cfe9ff"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        opacity=".6"
+      />
+    );
+  }
+  return (
+    <svg viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+      {art}
     </svg>
-  ),
-  hill: (
-    <svg viewBox="0 0 24 24" className="h-full w-full" aria-hidden>
-      <path d="M1 20 9 8l4 5 3-3 7 10z" fill="#5f4524" opacity=".55" />
-      <path d="M9 8l2 3-2 1" fill="#e9d2a2" opacity=".5" />
-    </svg>
-  ),
-  water: (
-    <svg viewBox="0 0 24 24" className="h-full w-full" aria-hidden>
-      <path d="M3 9c3-2 4 2 7 0s4-2 7 0 3 1 4 0M3 15c3-2 4 2 7 0s4-2 7 0 3 1 4 0" fill="none" stroke="#a5d0f5" strokeWidth="1.3" strokeLinecap="round" opacity=".5" />
-    </svg>
-  ),
-};
+  );
+}
+
+/** Small rule tag in the tile's corner: what the terrain does. */
+function TerrainTag({ terrain }: { terrain: Terrain }) {
+  if (terrain === "plains") return null;
+  const icon =
+    terrain === "forest" ? (
+      <path d="M8 1.5 3 3.5v4c0 3 2.2 5.4 5 6.5 2.8-1.1 5-3.5 5-6.5v-4Z" fill="currentColor" />
+    ) : terrain === "hill" ? (
+      <path d="M3 13 13 3M9 3h4v4M3 13l2-5M3 13l5-2" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+    ) : (
+      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    );
+  const color = terrain === "forest" ? "#bbf7d0" : terrain === "hill" ? "#fde68a" : "#fecaca";
+  return (
+    <span
+      className="pointer-events-none absolute bottom-[4%] left-[4%] flex items-center gap-[2px] rounded px-[3px] text-[8px] font-semibold leading-[11px] sm:text-[9px]"
+      style={{ background: "rgba(2,6,23,.7)", color }}
+      aria-hidden
+    >
+      <svg viewBox="0 0 16 16" className="h-[9px] w-[9px]">
+        {icon}
+      </svg>
+      {terrain !== "water" && <span>+1 · 2</span>}
+    </span>
+  );
+}
 
 export function MapGrid({
   map,
@@ -116,9 +192,8 @@ export function MapGrid({
           const role = fx && f ? tileRole(f, unit, x, y) : undefined;
           const content = (
             <>
-              {TERRAIN_ICON[terrain] && (
-                <span className="pointer-events-none absolute inset-[12%]">{TERRAIN_ICON[terrain]}</span>
-              )}
+              <TerrainArt terrain={terrain} index={i} />
+              <TerrainTag terrain={terrain} />
               {own && onTileClick && !unit && terrain !== "water" && (
                 <span className="pointer-events-none absolute inset-0 ring-1 ring-inset ring-sky-200/25" />
               )}

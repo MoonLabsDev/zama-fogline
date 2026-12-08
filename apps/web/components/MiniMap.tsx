@@ -17,7 +17,7 @@ export function MiniMap({ mapSeed, className = "" }: { mapSeed: string; classNam
   return (
     <div className={`grid grid-cols-8 gap-px overflow-hidden rounded-md border border-slate-700 bg-slate-950 ${className}`} aria-hidden>
       {map.tiles.map((t, i) => (
-        <span key={i} className="aspect-square" style={{ background: TERRAIN_STYLE[t].bg }} />
+        <span key={i} className="aspect-square" style={{ background: TERRAIN_STYLE[t].swatch }} />
       ))}
     </div>
   );

@@ -272,9 +272,9 @@ function TerrainLegend() {
   const items = (["plains", "forest", "hill", "water"] as const).map((t) => ({ t, ...TERRAIN_STYLE[t] }));
   return (
     <ul className="mt-3 grid max-w-[560px] grid-cols-2 gap-2 text-xs text-slate-400 sm:grid-cols-4">
-      {items.map(({ t, bg, label }) => (
+      {items.map(({ t, swatch, label }) => (
         <li key={t} className="flex items-center gap-2">
-          <span className="h-4 w-4 shrink-0 rounded" style={{ background: bg }} aria-hidden />
+          <span className="h-4 w-4 shrink-0 rounded" style={{ background: swatch }} aria-hidden />
           <span>{label}</span>
         </li>
       ))}
