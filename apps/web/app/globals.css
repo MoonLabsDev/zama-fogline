@@ -101,6 +101,22 @@ body {
   }
 }
 
+/* Lobby hero: fog-of-war tiles that thin and thicken on their own rhythm. */
+@keyframes fog-tile {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fog-tile {
+    animation: none !important;
+  }
+}
+
 /*
  * Replay board effects. Every effect runs once per replay step over --fx-ms (set from the
  * replay speed). --dx/--dy point from the attacker towards its target (-1, 0 or 1).

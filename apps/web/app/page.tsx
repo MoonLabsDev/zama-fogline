@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAccount } from "wagmi";
 import { appChain } from "@/lib/chain";
 import { isAddress, parseEventLogs, type TransactionReceipt } from "viem";
+import { FogOfWar } from "@/components/FogOfWar";
 import { MiniMap } from "@/components/MiniMap";
 import { TxStatus } from "@/components/TxStatus";
 import { tokenSrc } from "@/lib/art";
@@ -94,7 +95,6 @@ export default function Lobby() {
         className="relative mt-6 overflow-hidden rounded-2xl border border-amber-300/30 shadow-[inset_0_1px_0_rgba(255,230,160,.12),0_12px_30px_rgba(0,0,0,.45)]"
         style={{ background: "radial-gradient(ellipse at 75% 50%, rgba(140,170,230,.22), transparent 55%), linear-gradient(135deg, #142555, #0a1433)" }}
       >
-        <div className="pointer-events-none absolute inset-0 fog opacity-40" aria-hidden />
         <div className="relative grid items-center gap-6 p-6 md:grid-cols-[1.1fr_1fr] md:p-10">
           <div>
             <p className="chip border-amber-500/40 text-amber-200">Confidential tactics on Zama FHEVM</p>
@@ -133,6 +133,7 @@ export default function Lobby() {
             <span className="relative mb-10 font-display text-3xl font-bold text-amber-300/90">vs</span>
           </div>
         </div>
+        <FogOfWar />
       </section>
 
       <section className="mt-6 grid gap-4 md:grid-cols-[1fr_1.4fr]">
