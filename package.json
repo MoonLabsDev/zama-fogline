@@ -10,8 +10,12 @@
     "test": "yarn workspaces run test",
     "build": "yarn workspaces run build",
     "dev:web": "yarn workspace @fogline/web dev",
-    "dev:indexer": "yarn workspace @fogline/indexer dev",
-    "dev:local": "tsx scripts/dev-local.ts"
+    "dev:indexer": "yarn workspace @fogline/indexer index",
+    "dev:processor": "yarn workspace @fogline/indexer process",
+    "dev:resolver": "yarn workspace @fogline/indexer resolve",
+    "dev:local": "tsx scripts/dev-local.ts",
+    "e2e:local": "tsx scripts/e2e-local.ts",
+    "postinstall": "node scripts/build-evm-indexer.cjs"
   },
   "resolutions": {
     "micromatch": "^4.0.8",

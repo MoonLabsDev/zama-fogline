@@ -6,7 +6,8 @@
  * 2. Deploys FoglineDuels and sets the resolver to a Hardhat test account.
  * 3. Starts MongoDB (docker compose) if needed and empties the `fogline-local` database, since
  *    the in-memory chain starts empty every time.
- * 4. Runs the indexer and the web app in local mode (NEXT_PUBLIC_CHAIN=local).
+ * 4. Runs the evm-indexer `index` and `process` processes, the resolver worker and the web app
+ *    in local mode (CHAIN_ID=31337, NEXT_PUBLIC_CHAIN=local).
  *
  * The mock is not confidential: the node logs every clear value. Local testing only.
  */
@@ -20,7 +21,8 @@ import { mnemonicToAccount } from "viem/accounts";
 const ROOT = resolve(import.meta.dirname, "..");
 const RPC_URL = process.env.LOCAL_RPC_URL || "http://127.0.0.1:8546";
 const MONGO_BASE = process.env.LOCAL_MONGO_URL || "mongodb://localhost:27017";
-const MONGO_URL = `${MONGO_BASE.replace(/\/$/, "")}/fogline-local`;
+const MONGO_DB = "fogline-local";
+const MONGO_URL = `${MONGO_BASE.replace(/\/$/, "")}/${MONGO_DB}`;
 const MNEMONIC = "test test test test test test test test test test test junk";
 const ARTIFACT = resolve(ROOT, "packages/contracts/artifacts/contracts/FoglineDuels.sol/FoglineDuels.json");
 
@@ -189,21 +191,29 @@ async function main() {
   await startMongo();
   log(`MongoDB ready, database fogline-local emptied`);
 
-  run("indexer", 36, ["workspace", "@fogline/indexer", "dev"], {
-    CHAIN: "local",
-    RPC_URL: RPC_URL,
-    MONGO_URL,
+  // Same layout as cSDC: indexer (raw events) and processor (entities) are separate evm-indexer
+  // processes that share only MongoDB; the resolver worker acts on the processor's entities.
+  const indexerEnv = {
+    CHAIN_ID: "31337",
+    RPC_URL,
+    MONGO_URI: MONGO_BASE,
+    MONGO_DB,
     FOGLINE_ADDRESS: address,
-    RESOLVER_PRIVATE_KEY: resolverKey,
     START_BLOCK: String(block),
-    CONFIRMATIONS: "0",
-    POLL_MS: "1500",
+  };
+  run("index", 36, ["workspace", "@fogline/indexer", "index"], { ...indexerEnv, PORT: "3101" });
+  run("process", 34, ["workspace", "@fogline/indexer", "process"], { ...indexerEnv, PORT: "3102" });
+  run("resolve", 35, ["workspace", "@fogline/indexer", "resolve"], {
+    ...indexerEnv,
+    RESOLVER_PRIVATE_KEY: resolverKey,
+    PORT: "3103",
   });
   run("web", 32, ["workspace", "@fogline/web", "dev"], {
     NEXT_PUBLIC_CHAIN: "local",
     NEXT_PUBLIC_LOCAL_RPC_URL: RPC_URL,
     NEXT_PUBLIC_FOGLINE_ADDRESS: address,
-    MONGO_URL,
+    MONGO_URI: MONGO_BASE,
+    MONGO_DB,
   });
 
   log("Open http://localhost:3000 and connect as Player A or Player B (Hardhat test accounts, no wallet needed).");

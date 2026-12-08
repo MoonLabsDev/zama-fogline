@@ -1,61 +1,70 @@
-import type { Log } from "viem";
 import type { Outcome } from "@fogline/engine";
-import type { DuelDoc, DuelStatus } from "./db";
 
-export type DecodedFoglineLog = Log & {
-  eventName: string;
-  args: Record<string, any>;
-};
+export type DuelStatus = "open" | "placing" | "sealed" | "resolved" | "cancelled";
 
-/** Pure mapping from a decoded event to a duel update; null means the event is ignored. */
+/** The fields of a Duel entity that events change (plain values, no entity class). */
+export interface DuelFields {
+  playerA: string;
+  playerB?: string;
+  opponent: string;
+  status: DuelStatus;
+  mapSeed: string;
+  deadline?: number;
+  placedA: boolean;
+  placedB: boolean;
+  handleA?: string;
+  handleB?: string;
+  handleSeed?: string;
+  outcome?: number;
+  replayHash?: string;
+  forfeit?: boolean;
+}
+
+export type DuelEventName =
+  | "DuelCreated"
+  | "DuelJoined"
+  | "PlacementSubmitted"
+  | "DuelSealed"
+  | "DuelResolved"
+  | "DuelCancelled";
+
+/**
+ * Pure mapping from one contract event to the duel fields it sets. Null means nothing changes
+ * (a placement of a duel that is not known yet: the side can't be told, so it is never guessed).
+ */
 export function eventToUpdate(
-  log: DecodedFoglineLog,
-  current?: DuelDoc,
-): { duelId: string; set: Partial<DuelDoc> } | null {
-  const a = log.args;
-  const duelId = String(a.id);
-  switch (log.eventName) {
+  eventName: DuelEventName,
+  a: Record<string, any>,
+  current?: Pick<DuelFields, "playerA">,
+): Partial<DuelFields> | null {
+  switch (eventName) {
     case "DuelCreated":
       return {
-        duelId,
-        set: {
-          status: "open",
-          playerA: String(a.playerA).toLowerCase(),
-          opponent: String(a.opponent).toLowerCase(),
-          mapSeed: String(a.mapSeed),
-          placedA: false,
-          placedB: false,
-        },
+        status: "open",
+        playerA: String(a.playerA).toLowerCase(),
+        opponent: String(a.opponent).toLowerCase(),
+        mapSeed: String(a.mapSeed),
+        placedA: false,
+        placedB: false,
       };
     case "DuelJoined":
-      return {
-        duelId,
-        set: { status: "placing", playerB: String(a.playerB).toLowerCase(), deadline: Number(a.deadline) },
-      };
+      return { status: "placing", playerB: String(a.playerB).toLowerCase(), deadline: Number(a.deadline) };
     case "PlacementSubmitted": {
-      if (!current?.playerA) return null; // never guess the side
+      if (!current?.playerA) return null;
       const isA = String(a.player).toLowerCase() === current.playerA.toLowerCase();
-      return { duelId, set: isA ? { placedA: true } : { placedB: true } };
+      return isA ? { placedA: true } : { placedB: true };
     }
     case "DuelSealed":
-      return {
-        duelId,
-        set: { status: "sealed", handles: { a: a.placementA, b: a.placementB, seed: a.battleSeed } },
-      };
+      return { status: "sealed", handleA: a.placementA, handleB: a.placementB, handleSeed: a.battleSeed };
     case "DuelResolved":
-      return {
-        duelId,
-        set: { status: "resolved", outcome: Number(a.outcome), replayHash: a.replayHash, forfeit: Boolean(a.forfeit) },
-      };
+      return { status: "resolved", outcome: Number(a.outcome), replayHash: a.replayHash, forfeit: Boolean(a.forfeit) };
     case "DuelCancelled":
-      return { duelId, set: { status: "cancelled" } };
-    default:
-      return null; // ResolverChanged and unknown events
+      return { status: "cancelled" };
   }
 }
 
 export function playerDeltas(
-  duel: Pick<DuelDoc, "playerA" | "playerB">,
+  duel: Pick<DuelFields, "playerA" | "playerB">,
   outcome: Outcome,
 ): { address: string; points: number; win: 0 | 1; loss: 0 | 1; draw: 0 | 1 }[] {
   if (!duel.playerA || !duel.playerB) throw new Error("playerDeltas: duel is missing playerA or playerB");
@@ -73,51 +82,4 @@ export function playerDeltas(
     { address: pa, points: aWon ? 3 : 0, win: aWon ? 1 : 0, loss: aWon ? 0 : 1, draw: 0 },
     { address: pb, points: aWon ? 0 : 3, win: aWon ? 0 : 1, loss: aWon ? 1 : 0, draw: 0 },
   ];
-}
-
-const STATUSES: (DuelStatus | undefined)[] = [undefined, "open", "placing", "sealed", "resolved", "cancelled"];
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
-
-/** Onchain Duel struct as returned by getDuel (only the fields the indexer mirrors). */
-export interface ChainDuel {
-  playerA: string;
-  playerB: string;
-  status: number;
-  mapSeed: bigint;
-  deadline: bigint;
-  placedA: boolean;
-  placedB: boolean;
-  placementA: string;
-  placementB: string;
-  battleSeed: string;
-  outcome: number;
-  replayHash: string;
-  forfeit: boolean;
-}
-
-/** Pure mapping from onchain state (Status 0..5) to a duel doc, used to backfill unknown duels. */
-export function chainDuelToDoc(id: string, d: ChainDuel, opponent: string): DuelDoc {
-  const status = STATUSES[Number(d.status)];
-  if (!status) throw new Error(`chainDuelToDoc: duel ${id} does not exist onchain`);
-  const doc: DuelDoc = {
-    _id: id,
-    playerA: d.playerA.toLowerCase(),
-    opponent: opponent.toLowerCase(),
-    status,
-    mapSeed: d.mapSeed.toString(),
-    placedA: d.placedA,
-    placedB: d.placedB,
-    updatedAt: new Date(),
-  };
-  if (d.playerB.toLowerCase() !== ZERO_ADDRESS) doc.playerB = d.playerB.toLowerCase();
-  if (d.deadline > 0n) doc.deadline = Number(d.deadline);
-  if (status === "sealed" || status === "resolved") {
-    doc.handles = { a: d.placementA, b: d.placementB, seed: d.battleSeed };
-  }
-  if (status === "resolved") {
-    doc.outcome = Number(d.outcome);
-    doc.replayHash = d.replayHash;
-    doc.forfeit = d.forfeit;
-  }
-  return doc;
 }

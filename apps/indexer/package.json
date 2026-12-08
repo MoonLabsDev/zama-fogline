@@ -4,15 +4,21 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc --noEmit -p .",
+    "build": "node ../../node_modules/evm-indexer/dist/cli/index.js codegen && tsc --noEmit -p .",
     "test": "vitest run",
-    "dev": "tsx watch src/main.ts"
+    "codegen": "node ../../node_modules/evm-indexer/dist/cli/index.js codegen",
+    "index": "node ../../node_modules/evm-indexer/dist/cli/index.js index",
+    "process": "node ../../node_modules/evm-indexer/dist/cli/index.js process",
+    "resolve": "tsx src/worker.ts",
+    "set-revision": "node ../../node_modules/evm-indexer/dist/cli/index.js set-revision",
+    "reset": "node ../../node_modules/evm-indexer/dist/cli/index.js reset"
   },
   "dependencies": {
     "@fogline/contracts": "*",
     "@fogline/engine": "*",
     "@zama-fhe/relayer-sdk": "0.4.5",
     "dotenv": "^16.4.5",
+    "evm-indexer": "github:MoonLabsDev/evm-indexer#0de83cf4c0843a870e74d2fe792c86f21dd0e589",
     "mongodb": "^7.0.0",
     "viem": "^2.21.0"
   },

@@ -1,4 +1,3 @@
-import type { DuelDoc } from "./db";
 
 /** First retry delay after a failed resolve attempt. */
 export const BACKOFF_BASE_MS = 30_000;
@@ -12,7 +11,13 @@ export function backoffMs(attempts: number): number {
   return Math.min(BACKOFF_CAP_MS, exp);
 }
 
-export type ResolveCandidate = Pick<DuelDoc, "_id" | "status" | "handles" | "nextAttemptAt">;
+/** A sealed duel joined with its resolve job. */
+export interface ResolveCandidate {
+  _id: string;
+  status: string;
+  handles?: { a: string; b: string; seed: string };
+  nextAttemptAt?: Date;
+}
 
 /**
  * Picks the sealed duels that are due for a resolve attempt at `now`: sealed, with handles,

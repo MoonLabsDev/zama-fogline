@@ -2,15 +2,28 @@ import { MongoClient, type Db } from "mongodb";
 
 const g = globalThis as unknown as { __foglineMongo?: Promise<MongoClient> };
 
-/** Cached client (survives dev hot reload). Reads MONGO_URL lazily. */
+/** Chain the indexer runs for; entity collections carry its id (`ent_<chainId>_<Table>`). */
+export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN === "local" ? 31337 : 11155111;
+
+export const COLLECTIONS = {
+  duels: `ent_${CHAIN_ID}_Duel`,
+  players: `ent_${CHAIN_ID}_Player`,
+  jobs: "resolve_jobs",
+  battles: "battles",
+} as const;
+
+/**
+ * Cached client (survives dev hot reload). Uses MONGO_URI + MONGO_DB like the indexer;
+ * MONGO_URL with the database in its path still works.
+ */
 export async function getDb(): Promise<Db> {
-  const url = process.env.MONGO_URL;
-  if (!url) throw new Error("MONGO_URL is not set");
-  g.__foglineMongo ??= new MongoClient(url).connect();
+  const uri = process.env.MONGO_URI || process.env.MONGO_URL;
+  if (!uri) throw new Error("MONGO_URI is not set");
+  g.__foglineMongo ??= new MongoClient(uri).connect();
   try {
     const client = await g.__foglineMongo;
-    // Database name comes from the URL path; fall back to "fogline" when absent.
-    const hasName = new URL(url).pathname.length > 1;
+    if (process.env.MONGO_DB) return client.db(process.env.MONGO_DB);
+    const hasName = new URL(uri).pathname.length > 1;
     return hasName ? client.db() : client.db("fogline");
   } catch (e) {
     g.__foglineMongo = undefined;

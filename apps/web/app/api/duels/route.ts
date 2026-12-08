@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getDb } from "@/lib/db";
+import { COLLECTIONS, getDb } from "@/lib/db";
 import { jsonError, serverError } from "@/lib/api";
 import { buildDuelFilter } from "@/lib/filter";
 import { toDuelDto } from "@/lib/serialize";
@@ -23,13 +23,13 @@ export async function GET(req: NextRequest) {
     const db = await getDb();
     // Ids are stored as strings, so use numeric collation to sort 10 after 9.
     const docs = await db
-      .collection<DuelDoc>("duels")
+      .collection<DuelDoc>(COLLECTIONS.duels)
       .find(filter)
       .collation({ locale: "en", numericOrdering: true })
       .sort({ _id: -1 })
       .limit(LIMIT)
       .toArray();
-    return NextResponse.json({ duels: docs.map(toDuelDto) });
+    return NextResponse.json({ duels: docs.map((d) => toDuelDto(d)) });
   } catch (e) {
     return serverError(e);
   }
