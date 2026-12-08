@@ -6,11 +6,12 @@ pragma solidity ^0.8.24;
  *  FOGLINE  -  sealed-placement tactics duel on Zama FHEVM
  * ===========================================================================
  *
- *  Built by:  MoonLabs
+ *  Author:    Nico Rindermann - Moon Labs UG
  *  Website:   https://moon-labs.io
- *  Contact:   info@moon-labs.io
+ *  Contact:   nico@moon-labs.io
  *
- *  Smart contracts, dApps and web3 games.
+ *  Smart contracts, dApps, web3 games and privacy-preserving apps
+ *  (FHE, confidential onchain logic).
  *  Looking for a developer? Get in touch.
  * ===========================================================================
  */
@@ -19,7 +20,7 @@ import {FHE, euint32, euint64, externalEuint32} from "@fhevm/solidity/lib/FHE.so
 import {ZamaEthereumConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
 /// @title Fogline duels
-/// @author MoonLabs (https://moon-labs.io, info@moon-labs.io)
+/// @author Nico Rindermann - Moon Labs UG (https://moon-labs.io, nico@moon-labs.io)
 /// @notice Two players submit encrypted placements. Once both are in, the contract draws an
 ///         encrypted battle seed and makes all three values publicly decryptable. An offchain
 ///         resolver decrypts, simulates the battle and reports the outcome together with the
