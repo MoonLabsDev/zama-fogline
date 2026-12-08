@@ -44,50 +44,7 @@ export function Replay({ log }: { log: BattleLog }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_1fr]">
       <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn btn-secondary px-3" onClick={() => step(0)} aria-label="Restart">
-            ⏮
-          </button>
-          <button type="button" className="btn btn-secondary px-3" disabled={index === 0} onClick={() => step(index - 1)} aria-label="Step back">
-            ◀
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary min-w-24"
-            onClick={() => {
-              if (!playing && index >= last) setIndex(0);
-              setPlaying((p) => !p);
-            }}
-          >
-            {playing ? "Pause" : "Play"}
-          </button>
-          <button type="button" className="btn btn-secondary px-3" disabled={index >= last} onClick={() => step(index + 1)} aria-label="Step forward">
-            ▶
-          </button>
-          <div className="ml-auto flex items-center gap-1 text-xs text-slate-400">
-            {SPEEDS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSpeed(s)}
-                aria-pressed={speed === s}
-                className={`rounded-md px-2 py-1 ${speed === s ? "bg-amber-400/15 text-amber-200" : "bg-slate-800 hover:bg-slate-700"}`}
-              >
-                {s}×
-              </button>
-            ))}
-          </div>
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={last}
-          value={index}
-          onChange={(e) => step(Number(e.target.value))}
-          aria-label="Replay position"
-          className="mt-3 w-full accent-amber-400"
-        />
-        <div className="mb-3 mt-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex items-center justify-between gap-3">
           <span className="chip border-amber-500/50 text-amber-200">
             Round {frame.round === 0 ? "—" : frame.round} / 20
           </span>
@@ -113,6 +70,52 @@ export function Replay({ log }: { log: BattleLog }) {
       </div>
 
       <div className="flex flex-col gap-4">
+        <div className="panel p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" className="btn btn-secondary px-3" onClick={() => step(0)} aria-label="Restart">
+                ⏮
+              </button>
+              <button type="button" className="btn btn-secondary px-3" disabled={index === 0} onClick={() => step(index - 1)} aria-label="Step back">
+                ◀
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary min-w-24"
+                onClick={() => {
+                  if (!playing && index >= last) setIndex(0);
+                  setPlaying((p) => !p);
+                }}
+              >
+                {playing ? "Pause" : "Play"}
+              </button>
+              <button type="button" className="btn btn-secondary px-3" disabled={index >= last} onClick={() => step(index + 1)} aria-label="Step forward">
+                ▶
+              </button>
+              <div className="ml-auto flex items-center gap-1 text-xs text-slate-400">
+                {SPEEDS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => setSpeed(s)}
+                    aria-pressed={speed === s}
+                    className={`rounded-md px-2 py-1 ${speed === s ? "bg-amber-400/15 text-amber-200" : "bg-slate-800 hover:bg-slate-700"}`}
+                  >
+                    {s}×
+                  </button>
+                ))}
+              </div>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={last}
+              value={index}
+              onChange={(e) => step(Number(e.target.value))}
+              aria-label="Replay position"
+              className="mt-3 w-full accent-amber-400"
+            />
+
+        </div>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           <Roster side="A" start={log.units} now={frame.units} />
           <Roster side="B" start={log.units} now={frame.units} />
