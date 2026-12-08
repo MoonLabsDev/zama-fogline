@@ -44,24 +44,7 @@ export function Replay({ log }: { log: BattleLog }) {
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,560px)_1fr]">
       <div>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <span className="chip border-amber-500/50 text-amber-200">
-            Round {frame.round === 0 ? "—" : frame.round} / 20
-          </span>
-          <span className="text-xs text-slate-500">
-            step {index} / {last}
-          </span>
-        </div>
-        <MapGrid
-          map={log.map}
-          units={frame.units}
-          marks={frame.highlight}
-          fx={frame.fx ? { key: index, value: frame.fx, ms: Math.round(760 / speed) } : undefined}
-        />
-        <p className="panel mt-3 min-h-[3rem] px-4 py-2.5 text-base" aria-live="polite">
-          {caption}
-        </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button type="button" className="btn btn-secondary px-3" onClick={() => step(0)} aria-label="Restart">
             ⏮
           </button>
@@ -104,6 +87,23 @@ export function Replay({ log }: { log: BattleLog }) {
           aria-label="Replay position"
           className="mt-3 w-full accent-amber-400"
         />
+        <div className="mb-3 mt-3 flex items-center justify-between gap-3">
+          <span className="chip border-amber-500/50 text-amber-200">
+            Round {frame.round === 0 ? "—" : frame.round} / 20
+          </span>
+          <span className="text-xs text-slate-500">
+            step {index} / {last}
+          </span>
+        </div>
+        <MapGrid
+          map={log.map}
+          units={frame.units}
+          marks={frame.highlight}
+          fx={frame.fx ? { key: index, value: frame.fx, ms: Math.round(760 / speed) } : undefined}
+        />
+        <p className="sr-only" aria-live="polite">
+          {caption}
+        </p>
         {log.setup.length > 0 && (
           <p className="mt-2 text-xs text-slate-400">
             Setup: {log.setup.length} unit{log.setup.length > 1 ? "s were" : " was"} removed before round 1 (water or
