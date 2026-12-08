@@ -8,10 +8,17 @@ const ROWS = 5;
 /* A fixed pseudo-random phase per tile, so server and client render the same markup. */
 const PHASES = Array.from({ length: COLS * ROWS }, (_, i) => ((i * 7919) % 97) / 97);
 
+/* Thinner fog over the text on the left, full fog over the heroes on the right. */
+const TEXT_SIDE_FADE = "linear-gradient(to right, rgba(0,0,0,.3) 0%, rgba(0,0,0,.3) 40%, black 65%)";
+
 /** A grid of fog tiles over its parent (which must be positioned); each tile's fog thins and thickens on its own. */
 export function FogOfWar() {
   return (
-    <div className="pointer-events-none absolute inset-0 grid grid-cols-12 grid-rows-5" aria-hidden>
+    <div
+      className="pointer-events-none absolute inset-0 grid grid-cols-12 grid-rows-5"
+      style={{ maskImage: TEXT_SIDE_FADE, WebkitMaskImage: TEXT_SIDE_FADE }}
+      aria-hidden
+    >
       {PHASES.map((t, i) => (
         <span
           key={i}
