@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import {
   HERO_NAMES,
-  UNIT_STATS,
   type GameMap,
   type HeroId,
   type Placement,
@@ -12,16 +11,13 @@ import {
   type UnitKind,
 } from "@fogline/engine";
 import { MapGrid, TERRAIN_STYLE, UnitMedal, type MapUnit } from "./MapGrid";
+import { IconStats } from "./StatIcons";
 import { cardSrc } from "@/lib/art";
 import { buildPlacement, placementBlocker, type TilePos } from "@/lib/placement";
 
 const TROOP_KINDS: readonly UnitKind[] = ["spearman", "rider", "archer"];
 const TROOP_LABEL = ["Spearman", "Rider", "Archer"] as const;
-const MATCHUP = [
-  "Strong vs Rider, weak vs Archer",
-  "Strong vs Archer, weak vs Spearman",
-  "Strong vs Spearman, weak vs Rider",
-] as const;
+const MATCHUP = ["▲ Rider · ▼ Archer", "▲ Archer · ▼ Spear", "▲ Spear · ▼ Rider"] as const;
 
 export const HERO_ABILITIES: readonly string[] = [
   "Allies adjacent to her get +1 DEF.",
@@ -32,11 +28,6 @@ export const HERO_ABILITIES: readonly string[] = [
 ];
 
 const SLOT_NAMES = ["Troop 1", "Troop 2", "Troop 3", "Hero"] as const;
-
-function statLine(kind: UnitKind) {
-  const s = UNIT_STATS[kind];
-  return `HP ${s.hp} · ATK ${s.atk} · DEF ${s.def} · MOVE ${s.move} · RANGE ${s.range}`;
-}
 
 export function PlacementEditor({
   map,
@@ -110,86 +101,13 @@ export function PlacementEditor({
         <TerrainLegend />
       </div>
 
-      <div className="flex w-full flex-col gap-4 lg:w-[380px]">
-        <div className="panel p-4">
-          <h3 className="panel-title">Troops</h3>
-          <div className="mt-3 flex flex-col gap-2">
-            {[0, 1, 2].map((i) => {
-              const active = selected === i;
-              const t = tiles[i];
-              return (
-                <div
-                  key={i}
-                  className={`rounded-lg border p-2 transition ${active ? "border-amber-400/70 bg-slate-800/80" : "border-slate-700 bg-slate-900/60"}`}
-                >
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      disabled={locked}
-                      onClick={() => setSelected(i)}
-                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                      aria-pressed={active}
-                    >
-                      <UnitMedal kind={TROOP_KINDS[troops[i]]} side={side} className="h-11 w-11 shrink-0" />
-                      <span className="min-w-0">
-                        <span className="block text-sm font-semibold">
-                          {SLOT_NAMES[i]} · {TROOP_LABEL[troops[i]]}
-                        </span>
-                        <span className={`block text-xs ${t ? "text-emerald-300" : "text-slate-500"}`}>
-                          {t ? `placed at (${t.x}, ${t.y})` : active ? "click a tile to place" : "not placed"}
-                        </span>
-                      </span>
-                    </button>
-                    {t && !locked && (
-                      <button
-                        type="button"
-                        onClick={() => clearSlot(i)}
-                        className="text-xs text-slate-400 hover:text-rose-300"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
-                  <div className="mt-2 grid grid-cols-3 gap-1" role="radiogroup" aria-label={`${SLOT_NAMES[i]} type`}>
-                    {TROOP_LABEL.map((label, type) => (
-                      <button
-                        key={label}
-                        type="button"
-                        role="radio"
-                        aria-checked={troops[i] === type}
-                        disabled={locked}
-                        onClick={() => {
-                          const next = [...troops] as [TroopType, TroopType, TroopType];
-                          next[i] = type as TroopType;
-                          setTroops(next);
-                          setSelected(i);
-                        }}
-                        className={`rounded-md px-2 py-1 text-xs font-medium transition ${troops[i] === type ? "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/60" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                  <TroopStats kind={TROOP_KINDS[troops[i]]} matchup={MATCHUP[troops[i]]} />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className={`panel p-4 ${selected === 3 ? "ring-1 ring-amber-400/60" : ""}`}>
+      <div className="flex w-full flex-col gap-2 lg:w-[320px]">
+        <div className={`panel p-3 ${selected === 3 ? "ring-1 ring-amber-400/60" : ""}`}>
           <div className="flex items-center justify-between gap-2">
-            <h3 className="panel-title">Hero</h3>
-            <span className={`text-xs ${tiles[3] ? "text-emerald-300" : "text-slate-500"}`}>
-              {tiles[3] ? `placed at (${tiles[3].x}, ${tiles[3].y})` : "not placed"}
-              {tiles[3] && !locked && (
-                <button type="button" onClick={() => clearSlot(3)} className="ml-2 text-slate-400 hover:text-rose-300">
-                  Remove
-                </button>
-              )}
-            </span>
+            <h3 className="panel-title text-sm">Hero</h3>
+            <SlotStatus pos={tiles[3]} active={selected === 3} onRemove={locked ? undefined : () => clearSlot(3)} />
           </div>
-          <div className="mt-3 grid grid-cols-5 gap-1.5" role="radiogroup" aria-label="Hero">
+          <div className="mt-2 grid grid-cols-5 gap-1" role="radiogroup" aria-label="Hero">
             {HERO_NAMES.map((heroName, id) => {
               const on = hero === id;
               return (
@@ -205,77 +123,128 @@ export function PlacementEditor({
                     setHero(id as HeroId);
                     setSelected(3);
                   }}
-                  className={`relative aspect-[2/3] overflow-hidden rounded-md border-2 transition ${on ? "border-amber-400 shadow-md shadow-amber-500/30" : "border-slate-700 opacity-70 hover:opacity-100"}`}
+                  className={`h-12 overflow-hidden rounded border-2 transition ${on ? "border-amber-400 shadow-md shadow-amber-500/30" : "border-slate-700 opacity-60 hover:opacity-100"}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- small static art */}
-                  <img src={cardSrc("hero", side, id)} alt="" className="h-full w-full object-cover" draggable={false} />
-                  <span className="absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950 to-transparent px-0.5 pb-0.5 pt-3 text-[9px] font-semibold leading-tight">
-                    {heroName}
-                  </span>
+                  <img src={cardSrc("hero", side, id)} alt="" className="h-full w-full object-cover object-top" draggable={false} />
                 </button>
               );
             })}
           </div>
-          <div className="mt-3 flex gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element -- small static art */}
-            <img src={cardSrc("hero", side, hero)} alt="" className="h-24 w-16 shrink-0 rounded-md object-cover" />
-            <div className="text-xs text-slate-300">
-              <p className="font-display text-sm font-semibold text-amber-200">{HERO_NAMES[hero]}</p>
-              <p className="mt-0.5">{HERO_ABILITIES[hero]}</p>
-              <p className="mt-1 text-slate-500">{statLine("hero")}</p>
-              <p className="mt-1 text-amber-300">If your hero dies, you lose.</p>
-            </div>
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => setSelected(3)}
+            className="mt-1.5 block w-full text-left"
+            aria-pressed={selected === 3}
+          >
+            <span className="block text-[11px] leading-snug text-slate-300">
+              <span className="font-display font-semibold text-amber-200">{HERO_NAMES[hero]}</span> · {HERO_ABILITIES[hero]}
+            </span>
+            <span className="mt-1 flex items-center justify-between gap-2">
+              <IconStats kind="hero" />
+              <span className="text-[10px] text-amber-300">If your hero dies, you lose.</span>
+            </span>
+          </button>
+        </div>
+
+        <div className="panel p-3">
+          <h3 className="panel-title text-sm">Troops</h3>
+          <div className="mt-2 flex flex-col gap-1.5">
+            {[0, 1, 2].map((i) => {
+              const active = selected === i;
+              return (
+                <div
+                  key={i}
+                  className={`rounded-md border p-1.5 transition ${active ? "border-amber-400/70 bg-slate-800/70" : "border-slate-700/70 bg-slate-900/40"}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={locked}
+                      onClick={() => setSelected(i)}
+                      aria-pressed={active}
+                      aria-label={`Select ${SLOT_NAMES[i]}`}
+                      className="shrink-0"
+                    >
+                      <UnitMedal kind={TROOP_KINDS[troops[i]]} side={side} className="h-9 w-9" />
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          disabled={locked}
+                          onClick={() => setSelected(i)}
+                          className="text-[11px] font-semibold text-slate-200"
+                        >
+                          {SLOT_NAMES[i]}
+                        </button>
+                        <SlotStatus pos={tiles[i]} active={active} onRemove={locked ? undefined : () => clearSlot(i)} />
+                      </div>
+                      <div className="mt-0.5 grid grid-cols-3 gap-0.5 rounded-md bg-slate-950/50 p-0.5" role="radiogroup" aria-label={`${SLOT_NAMES[i]} type`}>
+                        {TROOP_LABEL.map((label, type) => (
+                          <button
+                            key={label}
+                            type="button"
+                            role="radio"
+                            aria-checked={troops[i] === type}
+                            disabled={locked}
+                            onClick={() => {
+                              const next = [...troops] as [TroopType, TroopType, TroopType];
+                              next[i] = type as TroopType;
+                              setTroops(next);
+                              setSelected(i);
+                            }}
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition ${troops[i] === type ? "bg-sky-500/25 text-sky-100 ring-1 ring-sky-400/60" : "text-slate-400 hover:text-slate-200"}`}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2">
+                    <IconStats kind={TROOP_KINDS[troops[i]]} />
+                    <span className="text-[10px] text-slate-500">{MATCHUP[troops[i]]}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-          {selected !== 3 && !locked && (
-            <button type="button" onClick={() => setSelected(3)} className="btn btn-secondary mt-3 w-full py-1.5">
-              Place hero on the map
-            </button>
-          )}
         </div>
 
         <button
           type="button"
           disabled={locked || !placement}
           onClick={() => placement && onSeal(placement)}
-          className="btn btn-primary w-full py-3 text-base"
+          className="btn btn-primary w-full py-2.5"
         >
           <LockIcon />
           {busy ? "Sealing…" : placement ? "Seal placement" : `Seal placement (${placedCount}/4 placed)`}
         </button>
-        <p className="flex items-start gap-2 text-xs text-slate-400">
+        <p className="flex items-start gap-2 text-[11px] text-slate-400">
           <span className="chip shrink-0 border-emerald-700/60 text-emerald-300">Encrypted with FHE</span>
-          Your placement is encrypted in this browser. Nobody, including your opponent, can read it until both
-          sides are sealed.
+          Your placement is encrypted in this browser. Nobody can read it until both sides are sealed.
         </p>
       </div>
     </div>
   );
 }
 
-const STAT_KEYS = [
-  ["hp", "HP"],
-  ["atk", "ATK"],
-  ["def", "DEF"],
-  ["move", "MOVE"],
-  ["range", "RNG"],
-] as const;
-
-/** The troop type's stats as small chips, with its matchup below. */
-function TroopStats({ kind, matchup }: { kind: UnitKind; matchup: string }) {
-  const s = UNIT_STATS[kind];
-  return (
-    <div className="mt-2">
-      <dl className="grid grid-cols-5 gap-1 text-center">
-        {STAT_KEYS.map(([key, label]) => (
-          <div key={key} className="rounded bg-slate-950/50 px-1 py-0.5">
-            <dt className="text-[9px] font-semibold tracking-wider text-slate-500">{label}</dt>
-            <dd className="text-xs font-semibold text-amber-100">{s[key]}</dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-1 text-[11px] text-slate-400">{matchup}</p>
-    </div>
-  );
+/** Where a slot stands: placed (with a remove link), waiting for a tile, or not placed. */
+function SlotStatus({ pos, active, onRemove }: { pos: TilePos | null; active: boolean; onRemove?: () => void }) {
+  if (pos)
+    return (
+      <span className="text-[10px] text-emerald-300">
+        placed ({pos.x}, {pos.y})
+        {onRemove && (
+          <button type="button" onClick={onRemove} className="ml-1.5 text-slate-400 hover:text-rose-300">
+            Remove
+          </button>
+        )}
+      </span>
+    );
+  return <span className={`text-[10px] ${active ? "text-amber-300" : "text-slate-500"}`}>{active ? "click a tile" : "not placed"}</span>;
 }
 
 export function LockIcon({ className = "h-4 w-4" }: { className?: string }) {

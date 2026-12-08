@@ -279,20 +279,19 @@ export default function DuelPage() {
       <section className="mt-6">
         {canPlace ? (
           <>
-            <h2 className="panel-title mb-4 text-xl">Place your army</h2>
             <PlacementEditor map={map} side={side!} busy={seal.busy} disabled={!ready} onSeal={onSeal} />
             <TxStatus state={seal.state} preparingText="Encrypting your placement in the browser…" />
           </>
         ) : (
           <>
-            <h2 className="panel-title mb-4 text-xl">
-              {side && iPlaced && ownPlacement ? "Your sealed setup" : "Battlefield"}
-              {side && iPlaced && ownPlacement && (
-                <span className="chip ml-1 font-sans text-xs">
+            {side && iPlaced && ownPlacement && (
+              <p className="mb-2 flex items-center gap-2 text-sm text-slate-300">
+                Your sealed setup
+                <span className="chip font-sans text-xs">
                   <LockIcon className="h-3 w-3" /> only visible to you
                 </span>
-              )}
-            </h2>
+              </p>
+            )}
             <MapGrid
               map={map}
               units={side && iPlaced && ownPlacement ? placementUnits(side, ownPlacement) : []}
