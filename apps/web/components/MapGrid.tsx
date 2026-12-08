@@ -4,6 +4,7 @@ import type { GameMap, Side, Terrain, UnitKind } from "@fogline/engine";
 import type { CSSProperties, ReactNode } from "react";
 import { medalSrc, SIDE_HEX } from "@/lib/art";
 import type { FrameFx } from "@/lib/replay";
+import { FogTile } from "./FogOfWar";
 import { TerrainArt } from "./TerrainArt";
 import { UNIT_TYPE_HEX, UnitGlyph } from "./UnitGlyph";
 
@@ -157,7 +158,7 @@ export function MapGrid({
                   <UnitToken unit={unit} />
                 ))}
               {fx && role?.overlay}
-              {fogged && <span className="fog pointer-events-none absolute inset-0" />}
+              {fogged && <FogTile index={i} />}
               {y === 3 && <span className="pointer-events-none absolute inset-x-0 -bottom-px z-10 h-px bg-amber-200/50" />}
             </>
           );

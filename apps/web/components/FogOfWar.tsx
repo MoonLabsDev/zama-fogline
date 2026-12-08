@@ -6,7 +6,8 @@ const FOG = `url("data:image/svg+xml,${encodeURIComponent(
 const COLS = 12;
 const ROWS = 5;
 /* A fixed pseudo-random phase per tile, so server and client render the same markup. */
-const PHASES = Array.from({ length: COLS * ROWS }, (_, i) => ((i * 7919) % 97) / 97);
+const phase = (i: number) => ((i * 7919) % 97) / 97;
+const PHASES = Array.from({ length: COLS * ROWS }, (_, i) => phase(i));
 
 /* Thinner fog over the text on the left, full fog over the heroes on the right. */
 const TEXT_SIDE_FADE = "linear-gradient(to right, rgba(0,0,0,.3) 0%, rgba(0,0,0,.3) 40%, black 65%)";
@@ -32,5 +33,27 @@ export function FogOfWar() {
         />
       ))}
     </div>
+  );
+}
+
+/**
+ * Fog over one hidden map tile, the same look as the lobby hero: a steady dim layer so the tile always reads as
+ * hidden, and a fog layer on top that thins and thickens on the tile's own rhythm.
+ */
+export function FogTile({ index }: { index: number }) {
+  const t = phase(index);
+  return (
+    <span className="pointer-events-none absolute inset-0" aria-hidden>
+      <span className="absolute inset-0 bg-[rgba(10,20,51,.5)]" />
+      <span
+        className="fog-tile absolute inset-0"
+        style={{
+          backgroundImage: FOG,
+          backgroundPosition: `${-(index % 8) * 70}px ${-Math.floor(index / 8) * 70}px`,
+          backgroundColor: "rgba(140,160,210,.18)",
+          animation: `fog-tile ${6 + t * 6}s ease-in-out ${t * -10}s infinite`,
+        }}
+      />
+    </span>
   );
 }
