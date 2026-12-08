@@ -97,7 +97,6 @@ export function PlacementEditor({
   }
 
   const placedCount = tiles.filter(Boolean).length;
-  const selectedKind: UnitKind = selected === 3 ? "hero" : TROOP_KINDS[troops[selected]];
 
   return (
     <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
@@ -171,6 +170,7 @@ export function PlacementEditor({
                       </button>
                     ))}
                   </div>
+                  <TroopStats kind={TROOP_KINDS[troops[i]]} matchup={MATCHUP[troops[i]]} />
                 </div>
               );
             })}
@@ -233,14 +233,6 @@ export function PlacementEditor({
           )}
         </div>
 
-        {selected < 3 && (
-          <div className="rounded-lg border border-slate-800 bg-slate-900/50 px-3 py-2 text-xs text-slate-300">
-            <span className="font-semibold text-slate-100">{TROOP_LABEL[troops[selected]]}</span> ·{" "}
-            {statLine(selectedKind)}
-            <span className="block text-slate-400">{MATCHUP[troops[selected]]}</span>
-          </div>
-        )}
-
         <button
           type="button"
           disabled={locked || !placement}
@@ -256,6 +248,32 @@ export function PlacementEditor({
           sides are sealed.
         </p>
       </div>
+    </div>
+  );
+}
+
+const STAT_KEYS = [
+  ["hp", "HP"],
+  ["atk", "ATK"],
+  ["def", "DEF"],
+  ["move", "MOVE"],
+  ["range", "RNG"],
+] as const;
+
+/** The troop type's stats as small chips, with its matchup below. */
+function TroopStats({ kind, matchup }: { kind: UnitKind; matchup: string }) {
+  const s = UNIT_STATS[kind];
+  return (
+    <div className="mt-2">
+      <dl className="grid grid-cols-5 gap-1 text-center">
+        {STAT_KEYS.map(([key, label]) => (
+          <div key={key} className="rounded bg-slate-950/50 px-1 py-0.5">
+            <dt className="text-[9px] font-semibold tracking-wider text-slate-500">{label}</dt>
+            <dd className="text-xs font-semibold text-amber-100">{s[key]}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-1 text-[11px] text-slate-400">{matchup}</p>
     </div>
   );
 }
