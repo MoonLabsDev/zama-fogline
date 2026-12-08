@@ -86,6 +86,7 @@ body {
  * Melee: lunge in and back, painted slash and ink on the target, brass number.
  * Ranged: draw, arrow flight, late hit. Death: grey out, smoke, skull.
  */
+.fx-move,
 .fx-lunge,
 .fx-hit,
 .fx-hit-late,
@@ -102,6 +103,12 @@ body {
   animation-fill-mode: both;
   animation-iteration-count: 1;
 }
+/* --mx/--my: offset of the old tile in tiles; a token is ~82% of a tile, so one tile step (with the gap) is ~125%. */
+@keyframes fx-move {
+  0% { transform: translate(calc(var(--mx) * 125%), calc(var(--my) * 125%)); }
+  100% { transform: translate(0, 0); }
+}
+.fx-move { animation-name: fx-move; animation-timing-function: cubic-bezier(0.45, 0, 0.25, 1); }
 @keyframes fx-lunge {
   0%, 8% { transform: translate(0, 0) rotate(0); }
   16% { transform: translate(calc(var(--dx) * -10%), calc(var(--dy) * -10%)) rotate(-6deg); }
@@ -187,7 +194,7 @@ body {
 }
 .fx-skull { animation-name: fx-skull; }
 @media (prefers-reduced-motion: reduce) {
-  .fx-lunge, .fx-hit, .fx-hit-late, .fx-draw, .fx-slash, .fx-ink, .fx-arrow, .fx-die, .fx-smoke {
+  .fx-move, .fx-lunge, .fx-hit, .fx-hit-late, .fx-draw, .fx-slash, .fx-ink, .fx-arrow, .fx-die, .fx-smoke {
     animation: none;
   }
   .fx-arrow, .fx-smoke, .fx-slash, .fx-ink { opacity: 0; }

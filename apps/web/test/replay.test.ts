@@ -121,7 +121,7 @@ describe("frame fx", () => {
           expect(fx.at).toEqual([d.x, d.y]);
           seen.death++;
         } else if (e.type === "move") {
-          expect(f.fx).toBeUndefined();
+          expect(f.fx).toEqual({ type: "move", unit: e.unit, from: e.from, to: e.to });
         }
       });
     }

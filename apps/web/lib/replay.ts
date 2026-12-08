@@ -12,11 +12,12 @@ export interface Frame {
 type Tile = [number, number];
 
 /**
- * Board animation for one replay step. An attack over more than one tile (archers, Falcon Eye)
+ * Board animation for one replay step. A move slides the unit from its old tile. An attack over more than one tile (archers, Falcon Eye)
  * is ranged and fires a projectile; an adjacent one is a melee lunge. A death keeps a snapshot
  * of the unit, since it is already gone from the frame's units.
  */
 export type FrameFx =
+  | { type: "move"; unit: number; from: Tile; to: Tile }
   | { type: "melee" | "ranged"; attacker: number; target: number; from: Tile; to: Tile; damage: number; lethal: boolean }
   | { type: "heal"; target: number; at: Tile; amount: number }
   | { type: "death"; unit: Unit; at: Tile };
@@ -81,6 +82,7 @@ function fxFor(e: BattleEvent, before: readonly Unit[]): FrameFx | undefined {
     const u = before.find((x) => x.id === id);
     return u ? [u.x, u.y] : undefined;
   };
+  if (e.type === "move") return { type: "move", unit: e.unit, from: e.from, to: e.to };
   if (e.type === "attack") {
     const from = at(e.unit);
     const to = at(e.target);

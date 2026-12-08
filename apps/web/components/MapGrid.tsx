@@ -129,7 +129,7 @@ export function MapGrid({
               )}
               {unit &&
                 (role ? (
-                  <UnitToken key={`${unit.id ?? i}-${fx!.key}`} unit={unit} className={role.token} />
+                  <UnitToken key={`${unit.id ?? i}-${fx!.key}`} unit={unit} className={role.token} style={role.tokenStyle} />
                 ) : (
                   <UnitToken unit={unit} />
                 ))}
@@ -168,7 +168,20 @@ function direction(from: [number, number], to: [number, number]): [number, numbe
 }
 
 /** What a tile shows for the current effect: a class for its unit and/or an overlay. */
-function tileRole(f: FrameFx, unit: MapUnit | undefined, x: number, y: number): { token?: string; overlay?: ReactNode } | undefined {
+function tileRole(
+  f: FrameFx,
+  unit: MapUnit | undefined,
+  x: number,
+  y: number,
+): { token?: string; tokenStyle?: CSSProperties; overlay?: ReactNode } | undefined {
+  if (f.type === "move") {
+    if (unit?.id !== f.unit) return undefined;
+    // Start on the old tile (offset in tiles) and slide in.
+    return {
+      token: "fx-move",
+      tokenStyle: { "--mx": f.from[0] - f.to[0], "--my": f.from[1] - f.to[1] } as CSSProperties,
+    };
+  }
   if (f.type === "melee" || f.type === "ranged") {
     if (unit?.id === f.attacker) return { token: f.type === "melee" ? "fx-lunge" : "fx-draw" };
     if (unit?.id === f.target) {
@@ -280,12 +293,12 @@ export function UnitMedal({
   );
 }
 
-function UnitToken({ unit, className = "" }: { unit: MapUnit; className?: string }) {
+function UnitToken({ unit, className = "", style }: { unit: MapUnit; className?: string; style?: CSSProperties }) {
   const pct =
     unit.hp !== undefined && unit.maxHp ? Math.max(0, Math.min(1, unit.hp / unit.maxHp)) : undefined;
   const hpColor = pct === undefined ? "" : pct > 0.5 ? "#34d399" : pct > 0.25 ? "#fbbf24" : "#f87171";
   return (
-    <span className={`relative z-[5] flex aspect-square h-[82%] flex-col items-center justify-center ${className}`}>
+    <span className={`relative z-[5] flex aspect-square h-[82%] flex-col items-center justify-center ${className}`} style={style}>
       <UnitMedal kind={unit.kind} hero={unit.hero} side={unit.side} className="h-full w-full" />
       {unit.kind === "hero" && (
         <span className="absolute -top-1 left-1/2 -translate-x-1/2 text-[clamp(8px,1.6vw,12px)] leading-none text-amber-300 drop-shadow">
