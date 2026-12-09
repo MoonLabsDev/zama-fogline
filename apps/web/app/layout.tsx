@@ -13,9 +13,15 @@ import "./globals.css";
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-cinzel" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
+const DESCRIPTION =
+  "Sealed deployment tactics on Zama FHEVM: both players place their army encrypted, the battle resolves onchain and anyone can verify it.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL("https://fogline.moon-labs.io"),
   title: "Fogline",
-  description: "A tactics duel fought in encrypted fog.",
+  description: DESCRIPTION,
+  openGraph: { type: "website", siteName: "Fogline", title: "Fogline · Sealed deployment tactics", description: DESCRIPTION, url: "/" },
+  twitter: { card: "summary_large_image", title: "Fogline · Sealed deployment tactics", description: DESCRIPTION },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
