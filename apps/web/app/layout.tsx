@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ConnectButton } from "@/components/ConnectButton";
 import { CookieConsent } from "@/components/CookieConsent";
 import { SiteFooter } from "@/components/SiteFooter";
+import { TxOverlay } from "@/components/TxOverlay";
 import { NavLinks } from "@/components/NavLinks";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           {children}
           <SiteFooter />
           <CookieConsent />
+          <TxOverlay />
         </Providers>
       </body>
     </html>

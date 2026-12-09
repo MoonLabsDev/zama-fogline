@@ -9,7 +9,7 @@ import { appChain } from "@/lib/chain";
 import { isAddress, parseEventLogs, type TransactionReceipt } from "viem";
 import { FogOfWar } from "@/components/FogOfWar";
 import { MiniMap } from "@/components/MiniMap";
-import { TxStatus } from "@/components/TxStatus";
+import { TxProgress, txBusyLabel } from "@/components/TxProgress";
 import { tokenSrc } from "@/lib/art";
 import { foglineDuelsAbi } from "@/lib/contract";
 import { sameAddress, shortAddress, ZERO_ADDRESS } from "@/lib/format";
@@ -45,6 +45,7 @@ export default function Lobby() {
   const ready = isConnected && chainId === appChain.id;
 
   const create = useContractTx();
+  const [creating, setCreating] = useState<"open" | "challenge" | null>(null);
   const join = useContractTx();
   const [joiningId, setJoiningId] = useState<string | null>(null);
   const [challenge, setChallenge] = useState("");
@@ -73,18 +74,24 @@ export default function Lobby() {
   });
 
   async function createDuel(opponent: `0x${string}`) {
-    const receipt = await create.run(
-      opponent === ZERO_ADDRESS ? "Create open duel" : "Send challenge",
-      "createDuel",
-      [opponent],
-    );
+    const open = opponent === ZERO_ADDRESS;
+    setCreating(open ? "open" : "challenge");
+    const receipt = await create.run(open ? "Create open duel" : "Send challenge", "createDuel", [opponent], {
+      title: open ? "Creating an open duel" : "Sending your challenge",
+      doneTitle: open ? "Open duel created" : "Challenge sent",
+      doneDetail: open ? "Anyone can join it now." : "Only that address can join.",
+    });
     const id = receipt && duelIdFromReceipt(receipt);
     if (id !== null && id !== undefined) router.push(`/duel/${id}`);
   }
 
   async function joinDuel(id: string) {
     setJoiningId(id);
-    const receipt = await join.run(`Join duel #${id}`, "joinDuel", [BigInt(id)]);
+    const receipt = await join.run(`Join duel #${id}`, "joinDuel", [BigInt(id)], {
+      title: `Joining duel #${id}`,
+      doneTitle: `Joined duel #${id}`,
+      doneDetail: "Place your army before the 24h deadline.",
+    });
     if (receipt) router.push(`/duel/${id}`);
   }
 
@@ -113,7 +120,8 @@ export default function Lobby() {
                 onClick={() => createDuel(ZERO_ADDRESS)}
                 className="btn btn-primary px-6 py-3 text-base"
               >
-                Create open duel
+                {creating === "open" && <TxProgress state={create.state} />}
+                {creating === "open" ? txBusyLabel(create.state, "Create open duel") : "Create open duel"}
               </button>
               <a href="#how" className="btn btn-secondary px-5 py-3 text-base">
                 How it works
@@ -125,7 +133,6 @@ export default function Lobby() {
               </p>
             )}
             <FaucetHint />
-            <TxStatus state={create.state} />
           </div>
           <div className="relative mx-auto flex h-56 w-full max-w-md items-end justify-center md:h-72" aria-hidden>
             {/* eslint-disable @next/next/no-img-element -- static decorative art */}
@@ -162,7 +169,8 @@ export default function Lobby() {
               disabled={!ready || create.busy || !challenge || !!challengeError}
               className="btn btn-secondary"
             >
-              Challenge
+              {creating === "challenge" && <TxProgress state={create.state} />}
+              {creating === "challenge" ? txBusyLabel(create.state, "Challenge") : "Challenge"}
             </button>
           </div>
           {challengeError && <p className="mt-1 text-xs text-rose-300">{challengeError}</p>}
@@ -187,7 +195,6 @@ export default function Lobby() {
           <h2 className="panel-title text-xl">Open duels</h2>
           {open.data && <span className="text-sm text-slate-500">{openDuels.length} available</span>}
         </div>
-        <TxStatus state={join.state} />
         <DuelList
           query={open}
           duels={openDuels}
@@ -199,7 +206,8 @@ export default function Lobby() {
               onClick={() => joinDuel(d.id)}
               className="btn btn-primary px-4 py-1.5"
             >
-              {join.busy && joiningId === d.id ? "Joining…" : "Join"}
+              {joiningId === d.id && <TxProgress state={join.state} />}
+              {joiningId === d.id ? txBusyLabel(join.state, "Join") : "Join"}
             </button>
           )}
         />

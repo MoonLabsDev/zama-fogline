@@ -113,6 +113,9 @@ export default function PrivacyPage() {
           Versiegeln wieder sehen; sie wird nirgendwohin gesendet
         </li>
         <li>
+          <code className="text-amber-100">fogline:sound</code>: nur gesetzt, wenn Sie den Ton im Replay ausschalten
+        </li>
+        <li>
           <code className="text-amber-100">{CONSENT_KEY}</code>: dass Sie den Hinweis gesehen haben, 6 Monate
         </li>
       </ul>

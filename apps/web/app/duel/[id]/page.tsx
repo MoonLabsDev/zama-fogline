@@ -17,7 +17,8 @@ import {
 import { MapGrid, UnitMedal, type MapUnit } from "@/components/MapGrid";
 import { ReplaySection } from "@/components/ReplaySection";
 import { LockIcon, PlacementEditor } from "@/components/PlacementEditor";
-import { TxStatus } from "@/components/TxStatus";
+import { TxProgress, txBusyLabel } from "@/components/TxProgress";
+import type { TxState } from "@/lib/useContractTx";
 import { FOGLINE_ADDRESS, foglineDuelsAbi } from "@/lib/contract";
 import { encryptPlacement } from "@/lib/fhe";
 import { formatCountdown, sameAddress, shortAddress, ZERO_ADDRESS } from "@/lib/format";
@@ -167,10 +168,20 @@ export default function DuelPage() {
   async function onSeal(placement: Placement) {
     if (!address) return;
     const encoded = encodePlacement(placement);
-    const receipt = await seal.run("Seal placement", "submitPlacement", async () => {
-      const { handle, proof } = await encryptPlacement(FOGLINE_ADDRESS, address, encoded);
-      return [id, handle, proof] as const;
-    });
+    const receipt = await seal.run(
+      "Seal placement",
+      "submitPlacement",
+      async () => {
+        const { handle, proof } = await encryptPlacement(FOGLINE_ADDRESS, address, encoded);
+        return [id, handle, proof] as const;
+      },
+      {
+        title: "Sealing your army",
+        encrypt: true,
+        doneTitle: "Army sealed",
+        doneDetail: "Nobody can read it until both sides are in.",
+      },
+    );
     if (receipt) {
       saveOwnPlacement(rawId, address, encoded);
       setOwnPlacement(decodePlacement(encoded));
@@ -237,8 +248,15 @@ export default function DuelPage() {
       <div className="mt-4 flex flex-wrap gap-2">
         {canJoin && (
           <ActionButton
+            state={join.state}
             disabled={!ready || join.busy}
-            onClick={async () => (await join.run(`Join duel #${rawId}`, "joinDuel", [id])) && refetch()}
+            onClick={async () =>
+              (await join.run(`Join duel #${rawId}`, "joinDuel", [id], {
+                title: `Joining duel #${rawId}`,
+                doneTitle: `Joined duel #${rawId}`,
+                doneDetail: "Place your army before the 24h deadline.",
+              })) && refetch()
+            }
           >
             Join duel
           </ActionButton>
@@ -246,8 +264,12 @@ export default function DuelPage() {
         {canCancel && (
           <ActionButton
             tone="danger"
+            state={cancel.state}
             disabled={!ready || cancel.busy}
-            onClick={async () => (await cancel.run("Cancel duel", "cancelDuel", [id])) && refetch()}
+            onClick={async () =>
+              (await cancel.run("Cancel duel", "cancelDuel", [id], { title: "Cancelling the duel", doneTitle: "Duel cancelled" })) &&
+              refetch()
+            }
           >
             Cancel duel
           </ActionButton>
@@ -255,16 +277,17 @@ export default function DuelPage() {
         {canClaim && (
           <ActionButton
             tone="warn"
+            state={claim.state}
             disabled={!ready || claim.busy}
-            onClick={async () => (await claim.run("Claim timeout", "claimTimeout", [id])) && refetch()}
+            onClick={async () =>
+              (await claim.run("Claim timeout", "claimTimeout", [id], { title: "Claiming the timeout", doneTitle: "Timeout claimed" })) &&
+              refetch()
+            }
           >
             Claim timeout
           </ActionButton>
         )}
       </div>
-      <TxStatus state={join.state} />
-      <TxStatus state={cancel.state} />
-      <TxStatus state={claim.state} />
 
       {status === STATUS.Sealed && (
         <Banner tone="info">
@@ -279,8 +302,7 @@ export default function DuelPage() {
       <section className="mt-6">
         {canPlace ? (
           <>
-            <PlacementEditor map={map} side={side!} busy={seal.busy} disabled={!ready} onSeal={onSeal} />
-            <TxStatus state={seal.state} preparingText="Encrypting your placement in the browser…" />
+            <PlacementEditor map={map} side={side!} busy={seal.busy} txState={seal.state} disabled={!ready} onSeal={onSeal} />
           </>
         ) : (
           <>
@@ -297,7 +319,6 @@ export default function DuelPage() {
               units={side && iPlaced && ownPlacement ? placementUnits(side, ownPlacement) : []}
               highlightHalf={side && iPlaced && ownPlacement ? side : undefined}
             />
-            <TxStatus state={seal.state} />
             {side && iPlaced && !ownPlacement && (
               <p className="mt-2 text-sm text-slate-400">
                 Your placement is sealed. It was placed from another browser, so it is not shown here.
@@ -465,11 +486,13 @@ function ActionButton({
   children,
   onClick,
   disabled,
+  state,
   tone = "primary",
 }: {
-  children: ReactNode;
+  children: string;
   onClick: () => void;
   disabled?: boolean;
+  state: TxState;
   tone?: "primary" | "danger" | "warn";
 }) {
   const color = tone === "danger" ? "btn-danger" : tone === "warn" ? "btn-secondary" : "btn-primary";
@@ -480,7 +503,8 @@ function ActionButton({
       disabled={disabled}
       className={`btn ${color}`}
     >
-      {children}
+      <TxProgress state={state} />
+      {txBusyLabel(state, children)}
     </button>
   );
 }

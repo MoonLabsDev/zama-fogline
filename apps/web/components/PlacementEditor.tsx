@@ -1,5 +1,7 @@
 "use client";
 
+import { TxProgress, txBusyLabel } from "@/components/TxProgress";
+import type { TxState } from "@/lib/useContractTx";
 import { useMemo, useState } from "react";
 import {
   HERO_NAMES,
@@ -34,12 +36,14 @@ export function PlacementEditor({
   side,
   disabled = false,
   busy = false,
+  txState,
   onSeal,
 }: {
   map: GameMap;
   side: Side;
   disabled?: boolean;
   busy?: boolean;
+  txState?: TxState;
   onSeal: (placement: Placement) => void;
 }) {
   const [tiles, setTiles] = useState<(TilePos | null)[]>([null, null, null, null]);
@@ -219,8 +223,12 @@ export function PlacementEditor({
           onClick={() => placement && onSeal(placement)}
           className="btn btn-primary w-full py-2.5"
         >
-          <LockIcon />
-          {busy ? "Sealing…" : placement ? "Seal placement" : `Seal placement (${placedCount}/4 placed)`}
+          {busy && txState ? <TxProgress state={txState} /> : <LockIcon />}
+          {busy && txState
+            ? txBusyLabel(txState, "Seal placement", "Encrypting…")
+            : placement
+              ? "Seal placement"
+              : `Seal placement (${placedCount}/4 placed)`}
         </button>
         <p className="flex items-start gap-2 text-[11px] text-slate-400">
           <span className="chip shrink-0 border-emerald-700/60 text-emerald-300">Encrypted with FHE</span>

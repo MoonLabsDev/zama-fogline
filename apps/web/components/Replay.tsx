@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { BattleLog, Side, Unit } from "@fogline/engine";
 import { MapGrid, UnitMedal } from "@/components/MapGrid";
 import { describeEvent, replayFrames, unitName } from "@/lib/replay";
+import { playSfx, setMuted, useMuted } from "@/lib/sfx";
 
 const SPEEDS = [1, 2, 4] as const;
 
@@ -25,6 +26,35 @@ export function Replay({ log }: { log: BattleLog }) {
     const t = setTimeout(() => setIndex((i) => Math.min(i + 1, last)), 800 / speed);
     return () => clearTimeout(t);
   }, [playing, index, last, speed]);
+
+  const muted = useMuted();
+
+  // Sound for the event of the step that was just reached, only while playing or stepping forward.
+  const [heard, setHeard] = useState(0);
+  useEffect(() => {
+    const i = Math.min(index, last);
+    if (i === heard) return;
+    const forward = i === heard + 1;
+    setHeard(i);
+    if (!forward) return;
+    const ev = frames[i].event;
+    const rate = speed > 1 ? 1.15 : 1;
+    if (ev) {
+      const prev = frames[i - 1].units;
+      const at = (id: number) => prev.find((u) => u.id === id);
+      if (ev.type === "attack") {
+        const a = at(ev.unit);
+        const t = at(ev.target);
+        const dist = a && t ? Math.abs(a.x - t.x) + Math.abs(a.y - t.y) : 1;
+        if (dist > 1) {
+          playSfx("arrow-shot", rate);
+          setTimeout(() => playSfx("arrow-hit", rate), 260 / speed);
+        } else playSfx(a?.kind === "hero" ? "melee-heavy" : "melee-slash", rate);
+      } else if (ev.type === "heal") playSfx("heal", rate);
+      else if (ev.type === "death") playSfx("kill", rate);
+    }
+    if (i === last) setTimeout(() => playSfx(log.result.outcome === 3 ? "defeat" : "victory"), 500);
+  }, [index, last, heard, frames, speed, log.result.outcome]);
 
   const caption = frame.event ? describeEvent(frame.event, log.units) : "Initial positions after setup.";
   const recent = useMemo(() => {
@@ -90,6 +120,16 @@ export function Replay({ log }: { log: BattleLog }) {
               </button>
               <button type="button" className="btn btn-secondary px-3" disabled={index >= last} onClick={() => step(index + 1)} aria-label="Step forward">
                 ▶
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary px-3"
+                onClick={() => setMuted(!muted)}
+                aria-pressed={!muted}
+                aria-label={muted ? "Turn sound on" : "Turn sound off"}
+                title={muted ? "Sound off" : "Sound on"}
+              >
+                {muted ? "🔇" : "🔊"}
               </button>
               <div className="ml-auto flex items-center gap-1 text-xs text-slate-400">
                 {SPEEDS.map((s) => (

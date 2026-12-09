@@ -238,3 +238,11 @@ body {
   .fx-num, .fx-num-late, .fx-skull { animation: none; opacity: 1; transform: translate(-50%, -60%); }
   .fx-skull { transform: none; }
 }
+
+/* Toasts slide in from the right. */
+@keyframes toastin {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}

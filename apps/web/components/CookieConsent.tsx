@@ -8,6 +8,7 @@ import { CONSENT_KEY, hasDecision, OPEN_SETTINGS_EVENT, writeDecision } from "@/
 const STORAGE = [
   ["wagmi.store, wagmi.recentConnectorId, wagmi.injected.connected", "Remembers your wallet connection, so you stay connected on reload", "until you disconnect"],
   ["fogline:placement:<duel>:<address>", "Your own sealed army, so you can see it again after sealing. Never sent anywhere", "until you clear it"],
+  ["fogline:sound", "Only set when you mute the replay sound", "until you unmute"],
   [CONSENT_KEY, "That you have seen this notice", "6 months"],
 ] as const;
 

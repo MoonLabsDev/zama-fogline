@@ -20,3 +20,8 @@ export function formatCountdown(seconds: number): string {
   if (m > 0) return `${m}m ${pad(r)}s`;
   return `${r}s`;
 }
+
+/** 0x1234…abcd */
+export function shortHash(h: string): string {
+  return h.length > 12 ? `${h.slice(0, 6)}…${h.slice(-4)}` : h;
+}
