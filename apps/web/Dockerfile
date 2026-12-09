@@ -41,7 +41,8 @@ RUN yarn workspace @fogline/web build
 ############################
 # 2) Runtime: the traced standalone server, static files and public/
 ############################
-FROM node:22-bookworm-slim AS runtime
+# alpine: the standalone server needs nothing from glibc, saves ~100 MB of base image
+FROM node:22-alpine AS runtime
 WORKDIR /app
 
 # HOSTNAME: the standalone server binds to $HOSTNAME, which Docker sets to the container id otherwise

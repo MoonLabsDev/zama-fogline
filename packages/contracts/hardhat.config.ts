@@ -7,15 +7,26 @@ import "hardhat-deploy";
 import "hardhat-gas-reporter";
 import type { HardhatUserConfig } from "hardhat/config";
 import { vars } from "hardhat/config";
+import path from "node:path";
 import "solidity-coverage";
 
 import "./tasks/accounts";
 import "./tasks/setResolver";
 
-// Run 'npx hardhat vars setup' to see the list of variables that need to be set
+// Run 'npx hardhat vars setup' to see the list of variables that need to be set.
+// Alternatively put DEPLOYER_PRIVATE_KEY / INFURA_API_KEY / ETHERSCAN_API_KEY into packages/contracts/.env
+// (see .env.example). A value in .env wins over the hardhat var.
+try {
+  process.loadEnvFile(path.join(__dirname, ".env"));
+} catch {
+  // no .env, hardhat vars only
+}
+const env = (key: string, fallback: string) => process.env[key] || vars.get(key, fallback);
 
 const MNEMONIC: string = vars.get("MNEMONIC", "test test test test test test test test test test test junk");
-const INFURA_API_KEY: string = vars.get("INFURA_API_KEY", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz");
+const INFURA_API_KEY: string = env("INFURA_API_KEY", "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz");
+const DEPLOYER_PRIVATE_KEY: string = process.env.DEPLOYER_PRIVATE_KEY ?? "";
+const SEPOLIA_RPC_URL: string = process.env.SEPOLIA_RPC_URL || `https://sepolia.infura.io/v3/${INFURA_API_KEY}`;
 
 const config: HardhatUserConfig = {
   defaultNetwork: "hardhat",
@@ -24,7 +35,7 @@ const config: HardhatUserConfig = {
   },
   etherscan: {
     apiKey: {
-      sepolia: vars.get("ETHERSCAN_API_KEY", ""),
+      sepolia: env("ETHERSCAN_API_KEY", ""),
     },
   },
   gasReporter: {
@@ -49,13 +60,16 @@ const config: HardhatUserConfig = {
       url: "http://localhost:8545",
     },
     sepolia: {
-      accounts: {
-        mnemonic: MNEMONIC,
-        path: "m/44'/60'/0'/0/",
-        count: 10,
-      },
+      // a private key from .env wins, otherwise the MNEMONIC hardhat var
+      accounts: DEPLOYER_PRIVATE_KEY
+        ? [DEPLOYER_PRIVATE_KEY]
+        : {
+            mnemonic: MNEMONIC,
+            path: "m/44'/60'/0'/0/",
+            count: 10,
+          },
       chainId: 11155111,
-      url: `https://sepolia.infura.io/v3/${INFURA_API_KEY}`,
+      url: SEPOLIA_RPC_URL,
     },
   },
   paths: {
