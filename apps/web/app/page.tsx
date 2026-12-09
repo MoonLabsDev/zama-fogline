@@ -14,6 +14,7 @@ import { tokenSrc } from "@/lib/art";
 import { foglineDuelsAbi } from "@/lib/contract";
 import { sameAddress, shortAddress, ZERO_ADDRESS } from "@/lib/format";
 import { useContractTx } from "@/lib/useContractTx";
+import { FaucetHint } from "@/components/FaucetHint";
 import type { DuelDto } from "@/lib/types";
 
 const STATUS_LABEL: Record<DuelDto["status"], string> = {
@@ -123,6 +124,7 @@ export default function Lobby() {
                 {isConnected ? `Switch to ${appChain.name} to play.` : `Connect a wallet on ${appChain.name} to create or join duels.`}
               </p>
             )}
+            <FaucetHint />
             <TxStatus state={create.state} />
           </div>
           <div className="relative mx-auto flex h-56 w-full max-w-md items-end justify-center md:h-72" aria-hidden>

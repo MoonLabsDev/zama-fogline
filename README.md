@@ -4,7 +4,7 @@ Fogline is a turn-based tactics duel with **sealed deployment**, built on Zama F
 
 ## How to play
 
-Play at https://fogline.moon-labs.io. You need a browser wallet (for example MetaMask) on Sepolia with a little Sepolia ETH for gas.
+Play at https://fogline.moon-labs.io. You need a browser wallet (for example MetaMask) on Sepolia with a little Sepolia ETH for gas; the [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) gives it out for free (also linked in the app).
 
 1. **Connect.** Click connect in the header. If your wallet is on another network, use "Switch to Sepolia".
 2. **Start a duel.** In the lobby, either click **Create open duel** (anyone can join) or enter an address under **Challenge an address** to fight one specific player. You can also pick a duel from **Open duels** and click **Join**.

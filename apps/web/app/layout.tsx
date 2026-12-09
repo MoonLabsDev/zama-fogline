@@ -4,6 +4,8 @@ import { Cinzel, Inter } from "next/font/google";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ConnectButton } from "@/components/ConnectButton";
+import { CookieConsent } from "@/components/CookieConsent";
+import { SiteFooter } from "@/components/SiteFooter";
 import { NavLinks } from "@/components/NavLinks";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -49,6 +51,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </div>
           </header>
           {children}
+          <SiteFooter />
+          <CookieConsent />
         </Providers>
       </body>
     </html>
