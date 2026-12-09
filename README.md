@@ -2,7 +2,22 @@
 
 Fogline is a turn-based tactics duel with **sealed deployment**, built on Zama FHEVM (Sepolia) for the Zama Developer Program Season 5, Confidential Gaming. Two players see the same 8x8 map and each secretly places three troops and one hero in their own half. Once both placements are locked in, the contract makes them decryptable, the battle is simulated automatically, and anyone can replay and verify it. There are no stakes or money, only a points leaderboard.
 
-## How a duel works
+## How to play
+
+Play at https://fogline.moon-labs.io. You need a browser wallet (for example MetaMask) on Sepolia with a little Sepolia ETH for gas.
+
+1. **Connect.** Click connect in the header. If your wallet is on another network, use "Switch to Sepolia".
+2. **Start a duel.** In the lobby, either click **Create open duel** (anyone can join) or enter an address under **Challenge an address** to fight one specific player. You can also pick a duel from **Open duels** and click **Join**.
+3. **Read the map.** Both players see the same 8x8 map. It is mirrored, so both halves are equally good. Forests give +1 defence and cost 2 movement, hills give ranged units +1 range and cost 2 movement, water blocks movement. Each tile shows its effect and movement cost.
+4. **Place your army.** Pick a hero, then click tiles in your own half (the enemy half is covered by fog) to place three troops and the hero. For each troop choose Spearman, Rider or Archer. The panel next to the map shows each unit's stats and what it is strong and weak against.
+5. **Seal.** Click **Seal placement**. Your browser encrypts the placement and sends it to the contract. From now on nobody can read it, not your opponent and not the server. Only you see your own setup again ("Your sealed setup · only visible to you").
+6. **Wait for the battle.** When both players have sealed, the battle runs automatically within a minute or two. You have 24 hours after the opponent joins to seal. If your opponent never seals, click **Claim timeout** after the deadline and win by forfeit. A duel nobody joined can be closed with **Cancel duel**.
+7. **Watch and verify.** Press play to watch the battle replay round by round with its event log. **Verify this battle** re-runs the battle in your browser from the values stored onchain and checks that it matches the recorded result.
+8. **Climb the leaderboard.** A win gives 3 points, a draw 1, a loss 0. There is no money at stake.
+
+**Tactics.** Spearmen beat Riders, Riders beat Archers, Archers beat Spearmen (strong hits deal 6/4 damage, weak ones 3/4). Your hero is your king: if it dies you lose at once, so keep it out of the first clash unless it is a Bulwark. Since you cannot see the enemy setup, you are guessing what the opponent fears and what they will expect from you. That guess is the game.
+
+## How a duel works (onchain)
 
 1. **Create.** A player calls `createDuel(opponent)` (or leaves it open as a lobby game). The contract derives a public map seed.
 2. **Join.** The opponent calls `joinDuel(id)` if the duel is open. The placement deadline is join time + 24h.
@@ -18,15 +33,36 @@ Fogline is a turn-based tactics duel with **sealed deployment**, built on Zama F
 - **Unknown seed.** The battle seed is drawn onchain at sealing time. Nobody, neither players nor resolver, knows it while placing.
 - **Checkable results.** The resolver must submit the KMS decryption proof. The contract verifies it with `FHE.checkSignatures` and stores the cleartext inputs onchain, so anyone can re-run the battle from chain data alone and compare the replay hash.
 
-## What stays encrypted and when it becomes public
+## What stays encrypted, who can see it, and when
 
-| Data | Before sealing | After sealing | After resolve |
-|------|----------------|---------------|---------------|
-| Map seed | Public | Public | Public |
-| Your placement (`euint32`) | Encrypted; only you and the contract can use it | Publicly decryptable | Cleartext stored onchain |
-| Opponent's placement | Encrypted | Publicly decryptable | Cleartext stored onchain |
-| Battle seed (`euint64`) | Does not exist yet | Encrypted but publicly decryptable | Cleartext stored onchain |
-| Outcome, replay hash | n/a | n/a | Public |
+Each placement is one `euint32` (tile, troop type and hero of all four units packed into 32 bits), encrypted in the player's browser before it leaves the machine. The battle seed is one `euint64` drawn by the contract.
+
+| Value | Type | Until both players sealed | From sealing until resolve | After resolve |
+|-------|------|---------------------------|----------------------------|---------------|
+| Map seed | `uint64`, clear | everyone | everyone | everyone |
+| Placement of player A | `euint32` | **player A** and the contract only (`FHE.allowThis`, `FHE.allow(placement, playerA)`) | publicly decryptable (`FHE.makePubliclyDecryptable`) | cleartext stored onchain |
+| Placement of player B | `euint32` | **player B** and the contract only | publicly decryptable | cleartext stored onchain |
+| Battle seed | `euint64` | does not exist yet | publicly decryptable, drawn in the same transaction | cleartext stored onchain |
+| Outcome, replay hash, points | clear | n/a | n/a | everyone |
+
+Nobody else is ever on the ACL before sealing: not the opponent, not the resolver, not the deployer. The server does not hold a decryption key; the Zama KMS releases the cleartext only once the contract has marked a value publicly decryptable, and that happens only in the transaction that receives the second placement.
+
+### Why early visibility would break the game
+
+- **Opponent's placement visible before you seal.** The second player would simply counter the first: spearmen in front of the riders, archers out of reach, the hero away from the main attack. Every duel would be won by whoever waits longer. Sealed placement is what makes Fogline a game of reading your opponent instead of reacting to them.
+- **Your own placement readable by the opponent through the chain.** Transactions are public. Without encryption, the calldata of `submitPlacement` would show the setup to anyone watching the mempool, so the opponent could still wait, read it and answer.
+- **Battle seed known before placing.** The seed decides which side acts first in each of the up to 20 rounds. With the seed known, both players could simulate every candidate setup offline and pick the one that wins against the expected answer. Placement would become a computation, not a decision.
+- **Battle seed known to one side or to the resolver.** That party could time its placement, or the resolver could favour one player. The seed is drawn only when the second placement arrives, after both setups are fixed, and it is encrypted at birth.
+- **Commit-reveal instead of FHE.** A losing player could simply refuse to reveal. Here no player has to reveal anything; the contract opens both placements itself.
+
+## Where randomness is used
+
+| Random value | Source | Used for | Why this source |
+|--------------|--------|----------|-----------------|
+| Map seed | `keccak256(block.prevrandao, duel id, contract address)` in `createDuel` | terrain of the 8x8 map (forests, hills, water), generated by the engine's splitmix64 PRNG from this seed and mirrored to both halves | must be public before placement, because both players plan on the same map; it only shapes a symmetric map, so knowing it early gives nobody an edge |
+| Battle seed | `FHE.randEuint64()` in the transaction of the second placement | seeds the engine's PRNG; each round one PRNG bit decides which side has initiative (acts first) | must stay unknown until both placements are fixed; encrypted onchain randomness gives a value that nobody, including the resolver, can read or influence before it is made public |
+
+Everything else in the battle is deterministic: movement, targeting (taunting Bulwark, then lowest HP, ties by unit id) and damage follow fixed rules. Given the two placements and the two seeds, anyone gets the same battle, which is what the **Verify** button checks.
 
 ## Game rules
 
@@ -132,10 +168,10 @@ To remove the local MongoDB afterwards: `docker compose down -v`.
 
 ## Prerequisites
 
-- Node 20+
+- Node 22+ (the Zama relayer SDK requires it)
 - Yarn 1 (classic)
 - Docker (for MongoDB)
-- A Sepolia RPC URL (the Hardhat config uses Infura through `INFURA_API_KEY`)
+- A Sepolia RPC URL (`SEPOLIA_RPC_URL`, or an Infura key in `INFURA_API_KEY`)
 - Funded Sepolia accounts: a deployer and a resolver (for `resolveDuel` gas), plus a wallet per player (injected browser wallet)
 
 ## Setup
@@ -146,7 +182,7 @@ To remove the local MongoDB afterwards: `docker compose down -v`.
    yarn install --frozen-lockfile
    ```
 
-2. **Environment.** Copy `.env.example` to `.env` at the repo root and fill it in as you go (see steps 5 and 6). The indexer processes read `apps/indexer/.env` (the resolver also reads the root `.env`); see step 5. The contracts package does not read `.env`; it uses Hardhat vars (step 4).
+2. **Environment.** Copy `.env.example` to `.env` at the repo root and fill it in as you go (see steps 5 and 6). The indexer processes read `apps/indexer/.env` (the resolver also reads the root `.env`); see step 5. The contracts package reads `packages/contracts/.env` (step 4).
 
 3. **Start MongoDB.**
 
@@ -161,18 +197,13 @@ To remove the local MongoDB afterwards: `docker compose down -v`.
    yarn workspace @fogline/contracts test
 
    cd packages/contracts
-   npx hardhat vars set MNEMONIC          # mnemonic of the deployer account (account 0)
-   npx hardhat vars set INFURA_API_KEY
-   RESOLVER_ADDRESS=0xYourResolverAddress yarn deploy:sepolia
+   cp .env.example .env   # DEPLOYER_PRIVATE_KEY, RESOLVER_ADDRESS, SEPOLIA_RPC_URL or INFURA_API_KEY, ETHERSCAN_API_KEY
+   yarn deploy:sepolia
    ```
 
-   In PowerShell, set the variable first:
+   Instead of `.env` the Hardhat vars `MNEMONIC`, `INFURA_API_KEY` and `ETHERSCAN_API_KEY` work too (`npx hardhat vars set ...`); a value in `.env` wins.
 
-   ```powershell
-   $env:RESOLVER_ADDRESS="0xYourResolverAddress"; yarn deploy:sepolia
-   ```
-
-   The deploy script prints the `FoglineDuels` address. If `RESOLVER_ADDRESS` is set it also calls `setResolver`. If you skipped it, set the resolver later as the contract owner (the deployer, account 0 of `MNEMONIC`), from `packages/contracts`:
+   The deploy script prints the `FoglineDuels` address. If `RESOLVER_ADDRESS` is set it also calls `setResolver`. If you skipped it, set the resolver later as the contract owner (the deployer), from `packages/contracts`:
 
    ```bash
    npx hardhat --network sepolia fogline:set-resolver --address 0xYourResolverAddress
@@ -256,7 +287,7 @@ yarn build    # type-checks engine and indexer, compiles contracts, runs next bu
 | `apps/indexer` | vitest | event-to-entity mapping, points, resolver logic, resolve retry scheduling, RPC throttling and retry |
 | `apps/web` | vitest | placement helpers, replay, verification, API serialization, filters, error mapping |
 
-Status: the unit and contract tests above pass. A full duel in local mock mode (`yarn dev:local`) has been played end to end in the browser, from create to verified replay. The relayer SDK encryption flow and a full duel on Sepolia have not been run end to end yet.
+Status: the unit and contract tests above pass. A full duel in local mock mode (`yarn dev:local`) has been played end to end in the browser, from create to verified replay. The contract is deployed and verified on Sepolia; a full duel there has not been played end to end yet.
 
 ## Deployment (Sepolia + VPS)
 
