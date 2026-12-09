@@ -1,6 +1,6 @@
 {
   "name": "@fogline/web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "predev": "node scripts/copy-relayer-sdk.mjs",
