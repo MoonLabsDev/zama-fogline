@@ -4,12 +4,11 @@ import { useSyncExternalStore } from "react";
 
 /* Battle sound effects for the replay. Files live in public/sfx; the mute choice is kept in localStorage. */
 
-export type Sfx = "melee-slash" | "melee-heavy" | "arrow-shot" | "arrow-hit" | "heal" | "kill" | "victory" | "defeat";
+export type Sfx = "melee-slash" | "arrow-shot" | "arrow-hit" | "heal" | "kill" | "victory" | "defeat";
 
 /** Short transient hits came out quieter than heal and the stings, so they get more gain. */
 const VOLUME: Record<Sfx, number> = {
   "melee-slash": 0.9,
-  "melee-heavy": 0.9,
   "arrow-shot": 1,
   "arrow-hit": 1,
   heal: 0.5,

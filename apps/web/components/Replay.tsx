@@ -49,7 +49,7 @@ export function Replay({ log }: { log: BattleLog }) {
         if (dist > 1) {
           playSfx("arrow-shot", rate);
           setTimeout(() => playSfx("arrow-hit", rate), 260 / speed);
-        } else playSfx(a?.kind === "hero" ? "melee-heavy" : "melee-slash", rate);
+        } else playSfx("melee-slash", rate);
       } else if (ev.type === "heal") playSfx("heal", rate);
       else if (ev.type === "death") playSfx("kill", rate);
     }
