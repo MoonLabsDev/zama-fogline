@@ -26,3 +26,6 @@ yarn.lock
 
 # generated
 exports
+
+# hand-formatted (house style: wrapped signatures and events, aligned struct comments)
+contracts/FoglineDuels.sol
