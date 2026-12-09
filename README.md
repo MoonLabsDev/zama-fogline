@@ -260,6 +260,8 @@ Status: the unit and contract tests above pass. A full duel in local mock mode (
 
 ## Deployment (Sepolia + VPS)
 
+Live on Sepolia: FoglineDuels [`0x664a686BE770213e833217285309d49B26F31183`](https://sepolia.etherscan.io/address/0x664a686BE770213e833217285309d49B26F31183) (deploy block 12302223), app at https://fogline.moon-labs.io.
+
 Three steps, each described in [docker/vps/README.md](docker/vps/README.md):
 
 1. Deploy `FoglineDuels` to Sepolia with a resolver address (`yarn deploy:sepolia` in `packages/contracts`) and fund the resolver with Sepolia ETH.
