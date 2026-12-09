@@ -33,10 +33,12 @@ const config: HardhatUserConfig = {
   namedAccounts: {
     deployer: 0,
   },
+  // Sourcify needs no API key; Etherscan only verifies when ETHERSCAN_API_KEY is set
+  sourcify: {
+    enabled: true,
+  },
   etherscan: {
-    apiKey: {
-      sepolia: env("ETHERSCAN_API_KEY", ""),
-    },
+    apiKey: env("ETHERSCAN_API_KEY", ""),
   },
   gasReporter: {
     currency: "USD",
