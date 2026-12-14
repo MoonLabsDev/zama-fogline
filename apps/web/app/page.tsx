@@ -15,6 +15,7 @@ import { foglineDuelsAbi } from "@/lib/contract";
 import { sameAddress, shortAddress, ZERO_ADDRESS } from "@/lib/format";
 import { useContractTx } from "@/lib/useContractTx";
 import { FaucetHint } from "@/components/FaucetHint";
+import { needsMyPlacement } from "@/lib/awaiting";
 import type { DuelDto } from "@/lib/types";
 
 const STATUS_LABEL: Record<DuelDto["status"], string> = {
@@ -96,6 +97,9 @@ export default function Lobby() {
   }
 
   const openDuels = (open.data ?? []).filter((d) => !sameAddress(d.playerA, address));
+  const nowSec = Math.floor(Date.now() / 1000);
+  const awaiting = (mine.data ?? []).filter((d) => needsMyPlacement(d, address, nowSec));
+  const otherMine = (mine.data ?? []).filter((d) => !awaiting.includes(d));
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-16">
@@ -190,6 +194,31 @@ export default function Lobby() {
         </div>
       </section>
 
+      {awaiting.length > 0 && (
+        <section className="mt-10" aria-labelledby="your-move">
+          <div className="flex items-end justify-between gap-3">
+            <h2 id="your-move" className="panel-title text-xl">
+              Your move
+            </h2>
+            <span className="text-sm text-slate-500">
+              {awaiting.length} {awaiting.length === 1 ? "duel waits" : "duels wait"} for your army
+            </span>
+          </div>
+          <DuelList
+            query={mine}
+            duels={awaiting}
+            empty=""
+            me={address}
+            highlight
+            action={(d) => (
+              <Link href={`/duel/${d.id}`} className="btn btn-primary px-4 py-1.5">
+                Place army
+              </Link>
+            )}
+          />
+        </section>
+      )}
+
       <section className="mt-10">
         <div className="flex items-end justify-between gap-3">
           <h2 className="panel-title text-xl">Open duels</h2>
@@ -216,7 +245,12 @@ export default function Lobby() {
       <section className="mt-10">
         <h2 className="panel-title text-xl">My duels</h2>
         {address ? (
-          <DuelList query={mine} duels={mine.data ?? []} empty="You have no duels yet." me={address} />
+          <DuelList
+            query={mine}
+            duels={otherMine}
+            empty={awaiting.length > 0 ? "No other duels." : "You have no duels yet."}
+            me={address}
+          />
         ) : (
           <p className="mt-2 text-sm text-slate-400">Connect a wallet to see your duels.</p>
         )}
@@ -250,12 +284,14 @@ function DuelList({
   empty,
   me,
   action,
+  highlight,
 }: {
   query: { isPending: boolean; error: Error | null };
   duels: DuelDto[];
   empty: string;
   me?: string;
   action?: (d: DuelDto) => ReactNode;
+  highlight?: boolean;
 }) {
   if (query.isPending) return <p className="mt-3 text-sm text-slate-400">Loading…</p>;
   if (query.error) return <p className="mt-3 text-sm text-rose-300">Could not load duels: {query.error.message}</p>;
@@ -269,7 +305,10 @@ function DuelList({
             : d.playerA
           : undefined;
         return (
-          <li key={d.id} className="panel flex gap-3 p-3 transition hover:border-slate-500">
+          <li
+            key={d.id}
+            className={`panel flex gap-3 p-3 transition hover:border-slate-500 ${highlight ? "border-amber-400/50 shadow-[0_0_18px_rgba(246,215,123,.12)]" : ""}`}
+          >
             <Link href={`/duel/${d.id}`} className="shrink-0" aria-label={`Open duel #${d.id}`}>
               <MiniMap mapSeed={d.mapSeed} className="w-24" />
             </Link>
@@ -278,6 +317,9 @@ function DuelList({
                 Duel #{d.id}
               </Link>
               <span className={`chip mt-1 w-fit ${STATUS_TONE[d.status]}`}>{STATUS_LABEL[d.status]}</span>
+              {highlight && d.deadline ? (
+                <span className="mt-1 text-xs text-amber-200/80">Deadline {new Date(d.deadline * 1000).toLocaleString()}</span>
+              ) : null}
               <span className="mt-1 truncate font-mono text-xs text-slate-400">
                 {me ? `vs ${opponent ? shortAddress(opponent) : "anyone"}` : `by ${shortAddress(d.playerA)}`}
               </span>
