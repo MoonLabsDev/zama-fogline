@@ -2,6 +2,8 @@
 
 Fogline is a turn-based tactics duel with **sealed deployment**, built on Zama FHEVM (Sepolia) for the Zama Developer Program Season 5, Confidential Gaming. Two players see the same 8x8 map and each secretly places three troops and one hero in their own half. Once both placements are locked in, the contract makes them decryptable, the battle is simulated automatically, and anyone can replay and verify it. There are no stakes or money, only a points leaderboard.
 
+> **Disclaimer:** This project is not audited, endorsed or operated by Zama. Use at your own risk.
+
 ## How to play
 
 Play at https://fogline.moon-labs.io. You need a browser wallet (for example MetaMask) on Sepolia with a little Sepolia ETH for gas; the [Google Cloud faucet](https://cloud.google.com/application/web3/faucet/ethereum/sepolia) gives it out for free (also linked in the app).

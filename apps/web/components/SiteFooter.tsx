@@ -2,6 +2,8 @@ import Link from "next/link";
 import { CookieSettingsButton } from "@/components/CookieSettingsButton";
 import { MOON_LABS_URL, REPO_URL, SEPOLIA_FAUCET_URL } from "@/lib/links";
 
+export const DISCLAIMER = "This project is not audited, endorsed or operated by Zama. Use at your own risk.";
+
 export const COPYRIGHT = "© 2026 Moon Labs UG (haftungsbeschränkt) · Göttingen";
 
 const link = "hover:text-amber-200";
@@ -33,6 +35,7 @@ export function SiteFooter() {
           <CookieSettingsButton className={link} />
         </nav>
       </div>
+      <p className="mx-auto max-w-6xl px-4 pb-2 text-xs text-slate-400">{DISCLAIMER}</p>
       <p className="mx-auto max-w-6xl px-4 pb-6 text-xs text-slate-500">{COPYRIGHT}</p>
     </footer>
   );
