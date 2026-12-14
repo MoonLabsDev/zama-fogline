@@ -17,6 +17,10 @@ export function buildDuelFilter(params: {
     // Open lobby: no opponent chosen (direct challenges carry a nonzero opponent).
     return { ok: true, filter: { status: "open", opponent: ZERO_ADDRESS } };
   }
+  if (status === "resolved") {
+    // Public battle history: every finished duel, including forfeits.
+    return { ok: true, filter: { status: "resolved" } };
+  }
   if (status === "mine") {
     if (!address || !isAddress(address)) return { ok: false, error: "invalid address" };
     const a = address.toLowerCase();

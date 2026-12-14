@@ -16,6 +16,10 @@ describe("buildDuelFilter", () => {
     });
   });
 
+  it("resolved lists every finished duel", () => {
+    expect(buildDuelFilter({ status: "resolved", address: null })).toEqual({ ok: true, filter: { status: "resolved" } });
+  });
+
   it("mine matches playerA, playerB and opponent with a lowercased address", () => {
     const a = ADDR.toLowerCase();
     expect(buildDuelFilter({ status: "mine", address: ADDR })).toEqual({
