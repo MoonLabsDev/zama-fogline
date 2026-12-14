@@ -1,6 +1,6 @@
 {
   "name": "@fogline/contracts",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Fogline FHEVM contracts",
   "license": "BSD-3-Clause-Clear",
